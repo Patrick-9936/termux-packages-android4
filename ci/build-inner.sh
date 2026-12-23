@@ -17,12 +17,12 @@ echo "--- clang version:"; "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clan
 # patchelf is used after builds to guarantee RUNPATH on every ELF in every .deb
 # (needed for prebuilt NDK libc++_shared.so and any package bypassing LDFLAGS).
 if ! command -v patchelf >/dev/null 2>&1; then
-  echo "[*] Installing patchelf..."
-  apt-get update -qq >/tmp/apt-patchelf.log 2>&1 || true
-  if ! apt-get install -y -qq patchelf >>/tmp/apt-patchelf.log 2>&1; then
-    echo "[!] apt-get install patchelf failed:"; tail -30 /tmp/apt-patchelf.log || true
-    exit 1
-  fi
+  echo "[*] Fetching prebuilt patchelf 0.18.0 (container apt repos are EOL)..."
+  curl -fsSL --retry 3 -o /tmp/patchelf.tar.gz \
+    https://github.com/NixOS/patchelf/releases/download/0.18.0/patchelf-0.18.0-x86_64.tar.gz
+  tar -xzf /tmp/patchelf.tar.gz -C /tmp
+  mkdir -p /usr/local/bin
+  install -m 755 /tmp/bin/patchelf /usr/local/bin/patchelf
 fi
 echo "[*] patchelf: $(patchelf --version 2>&1)"
 
