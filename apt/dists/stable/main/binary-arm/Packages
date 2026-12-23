@@ -69,18 +69,18 @@ Package: coreutils
 Architecture: arm
 Installed-Size: 2364
 Maintainer: @termux
-Version: 8.31-5
+Version: 8.31-6
 Homepage: https://www.gnu.org/software/coreutils/
 Breaks: chroot, busybox (<< 1.30.1-4)
 Depends: libandroid-support, libiconv
 Essential: yes
 Replaces: chroot, busybox (<< 1.30.1-4)
 Description: Basic file, shell and text manipulation utilities from the GNU project
-Filename: pool/main/c/coreutils/coreutils_8.31-5_arm.deb
-Size: 756944
-MD5sum: 9354ef39dadbd6781979389b61f01f24
-SHA1: b9af21733ca5471a9e320a784f74af83268662f0
-SHA256: da3e37dd83c9571b80075ab1c56673c16fc804da5253ca166918daf086fb4f25
+Filename: pool/main/c/coreutils/coreutils_8.31-6_arm.deb
+Size: 757304
+MD5sum: 070f01cd79fde4aba6bb9ebcb9cd42a2
+SHA1: 55781ddeef5d4d3e63519d206832050641a252c2
+SHA256: 5dece76d5a653d09863a39e13e6a602ee647d55e2d5e1a61d0476b4833dfd0d6
 
 Package: curl
 Architecture: arm

@@ -2,17 +2,17 @@ Origin: termux-packages-android4
 Label: Termux API17 (Android 4.2.2) packages
 Suite: stable
 Codename: stable
-Date: Wed, 23 Dec 2026 20:30:23 UTC
+Date: Wed, 23 Dec 2026 23:11:25 UTC
 Architectures: all arm
 Components: main
 Description: Termux packages rebuilt for Android 4.2.2 (API 17), armv7
 MD5Sum:
- 8d0edcb449c09958eb497b808323b7fc 30332 main/binary-arm/Packages
- 1f30065a9c0d8c0ddcda837792802b59 10284 main/binary-arm/Packages.gz
+ 2dcd047ec8761c8156d6acfe6cb25a9b 30332 main/binary-arm/Packages
+ b6bb3752608c744f6718541e5d32bd0e 10286 main/binary-arm/Packages.gz
  35bbf1ee3f14c445e751ca98d5d21444 1552 main/binary-all/Packages
  378a7cd381a53d594f066c932ea8aaa8 800 main/binary-all/Packages.gz
 SHA256:
- 7995f46e4cdae5dea153387b99b4171f54f0f9e4932bf56ef123871becccbe5e 30332 main/binary-arm/Packages
- 6be74f9dea488e1aecb8dfe06c697f1ade977879e1b88a748c50c65fa2016e53 10284 main/binary-arm/Packages.gz
+ 3c69b71934ce680413b0227d781b4e7130ba77096b8a74eec8bdeb0d4eb57319 30332 main/binary-arm/Packages
+ 5ef621692074c31e6d8c2e09d0e71c9b1bbd5cc200f041c695f9e1f3b16b5d87 10286 main/binary-arm/Packages.gz
  3f5582521b6a9bd2956f5fe3c8eda71147eaf9806c093dbf39b8062c35c8d21a 1552 main/binary-all/Packages
  072abca3640cc3cdf3141f13184921b60d99c78030c6cd316d8de441ced0a2c9 800 main/binary-all/Packages.gz
