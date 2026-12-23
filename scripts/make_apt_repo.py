@@ -15,6 +15,11 @@ import shutil
 import sys
 import tarfile
 import time
+import tempfile
+
+
+from elf_rpath import TARGET_RUNPATH, has_target_runpath
+from fix_deb_rpath import process_deb as _rpath_process_deb
 
 
 def parse_ar(path):
@@ -93,8 +98,21 @@ def main():
         print('ERROR: no .deb files in', args.deb_dir, file=sys.stderr)
         return 1
 
+    tmpdir = tempfile.mkdtemp(prefix='apt-repo-rpath-')
+    try:
+        return _build_repo(args, out, pool_root, entries, debfiles, tmpdir)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def _build_repo(args, out, pool_root, entries, debfiles, tmpdir):
     for fn in debfiles:
         src = os.path.join(args.deb_dir, fn)
+        _scanned, _patched, missing, _changed = _rpath_process_deb(src, True, tmpdir)
+        if missing:
+            print('ERROR: %s has %d ELF(s) without RUNPATH %s (e.g. %s)' % (
+                fn, len(missing), TARGET_RUNPATH, missing[0][0]), file=sys.stderr)
+            return 1
         fields, d = parse_control_from_deb(src)
         pkg = d.get('Package')
         ver = d.get('Version')

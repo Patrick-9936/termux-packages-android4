@@ -14,6 +14,18 @@ echo "--- armv7a clang wrappers:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_
 echo "--- platforms:"; ls "$_NDK/platforms/" | tr "\n" " "; echo
 echo "--- clang version:"; "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version 2>&1 | head -2
 
+# patchelf is used after builds to guarantee RUNPATH on every ELF in every .deb
+# (needed for prebuilt NDK libc++_shared.so and any package bypassing LDFLAGS).
+if ! command -v patchelf >/dev/null 2>&1; then
+  echo "[*] Installing patchelf..."
+  apt-get update -qq >/tmp/apt-patchelf.log 2>&1 || true
+  if ! apt-get install -y -qq patchelf >>/tmp/apt-patchelf.log 2>&1; then
+    echo "[!] apt-get install patchelf failed:"; tail -30 /tmp/apt-patchelf.log || true
+    exit 1
+  fi
+fi
+echo "[*] patchelf: $(patchelf --version 2>&1)"
+
 # Apply package overlay from our repo (/overlay/packages/<pkg>/...).
 if [ -d /overlay/packages ]; then
   echo "[*] Applying overlay packages..."
@@ -55,20 +67,52 @@ if [ "$TERMUX_PKG_API_LEVEL" -lt 21 ]; then
   sed -i 's/for HOST_PLAT in aarch64-linux-android armv7a-linux-androideabi i686-linux-android x86_64-linux-android; do/for HOST_PLAT in armv7a-linux-androideabi; do/' scripts/build/termux_step_setup_toolchain.sh
 fi
 
-# API-17: link libandroid-support (which exports API17-21 libc shims) into every
-# cross-compiled package, not only those that declare it in TERMUX_PKG_DEPENDS.
-if [ -f scripts/build/termux_step_setup_toolchain.sh ]; then
-  perl -0pi -e 's/if \[ "\$TERMUX_PKG_DEPENDS" != "\$\{TERMUX_PKG_DEPENDS\/libandroid-support\/\}" \]; then/if [ "\$TERMUX_PKG_NAME" != "libandroid-support" ]; then/' scripts/build/termux_step_setup_toolchain.sh
-  grep -n 'landroid-support' scripts/build/termux_step_setup_toolchain.sh | head -5
-fi
+# API-17 build-system patches:
+# 1. Link libandroid-support (API17 libc shims) into every cross-compiled package plus
+#    DT_RUNPATH=/data/data/com.termux/files/usr/lib (matching stock Termux).
+# 2. Patch downloaded termux-elf-cleaner v1.8 source so it does NOT strip DT_RUNPATH/RPATH
+#    while still removing GNU_HASH/version sections unsupported by API17 bionic.
+python3 - <<'PY'
+p = 'scripts/build/termux_step_setup_toolchain.sh'
+s = open(p).read()
+old = 'if [ "$TERMUX_PKG_DEPENDS" != "${TERMUX_PKG_DEPENDS/libandroid-support/}" ]; then\n\t\tLDFLAGS+=" -landroid-support"\n\tfi'
+new = 'if [ "$TERMUX_PKG_NAME" != "libandroid-support" ]; then\n\t\tLDFLAGS+=" -landroid-support"\n\tfi\n\tLDFLAGS+=" -Wl,-rpath,${TERMUX_PREFIX}/lib"'
+assert old in s, 'toolchain LDFLAGS block not found'
+open(p, 'w').write(s.replace(old, new, 1))
+
+p = 'scripts/build/termux_step_start_build.sh'
+s = open(p).read()
+needle = '\t\tif [ "$TERMUX_ELF_CLEANER_SRC" -nt "$TERMUX_ELF_CLEANER" ]; then'
+insert = '\t\tsed -i -e \'s/case DT_RPATH: removed_name = "DT_RPATH"; break;/case DT_RPATH: break;/\' -e \'s/case DT_RUNPATH: removed_name = "DT_RUNPATH"; break;/case DT_RUNPATH: break;/\' "$TERMUX_ELF_CLEANER_SRC"\n'
+if 'case DT_RUNPATH: break;' not in s:
+    assert needle in s, 'elf-cleaner compile block not found'
+    s = s.replace(needle, insert + needle, 1)
+open(p, 'w').write(s)
+PY
+grep -n 'rpath\|landroid-support' scripts/build/termux_step_setup_toolchain.sh | head -5
+grep -n 'DT_RUNPATH: break' scripts/build/termux_step_start_build.sh | head -3
 
 # Force requested API level everywhere in the build system.
 grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xargs -r sed -i -E 's/^TERMUX_PKG_API_LEVEL=.*/TERMUX_PKG_API_LEVEL='"$TERMUX_PKG_API_LEVEL"'/'
 sed -i -E 's/TERMUX_PKG_API_LEVEL:="21"/TERMUX_PKG_API_LEVEL:="'"$TERMUX_PKG_API_LEVEL"'"/' scripts/build/termux_step_setup_variables.sh
 
 mkdir -p /out/debs
+if [ "${FORCE_REBUILD:-false}" = "true" ]; then
+  echo "[*] FORCE_REBUILD=true: clearing .built-packages markers to rebuild everything"
+  rm -rf /data/data/.built-packages
+  mkdir -p /data/data/.built-packages
+fi
+fix_deb_rpath() {
+  if [ -f /scripts/fix_deb_rpath.py ]; then
+    python3 /scripts/fix_deb_rpath.py /out/debs
+  else
+    echo "[!] /scripts/fix_deb_rpath.py not mounted"
+    return 1
+  fi
+}
 finish() {
   cp -f debs/*.deb /out/debs/ 2>/dev/null || true
+  fix_deb_rpath || echo "[!] fix_deb_rpath failed in finish trap"
   cp -f /out/debs/*.deb /cache_debs/ 2>/dev/null || true
   chmod -R a+rwX /data/data /out 2>/dev/null || true
 }
@@ -91,5 +135,7 @@ for pkg in $PKGS; do
   touch /tmp/.build_start
 done
 cp -f debs/*.deb /out/debs/ 2>/dev/null || true
+fix_deb_rpath
+cp -f /out/debs/*.deb /cache_debs/ 2>/dev/null || true
 echo "[*] Built debs:"
 ls -la /out/debs

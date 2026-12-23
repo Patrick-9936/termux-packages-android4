@@ -25,6 +25,7 @@ import sys
 import tempfile
 import zipfile
 
+TARGET_RUNPATH = '/data/data/com.termux/files/usr/lib'
 SYSTEM_LIBS = ['libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libz.so']
 # Also present in /system/lib on API 17 but not needed by us; accept as resolved system libs.
 OPTIONAL_SYSTEM_LIBS = ['libstdc++.so', 'libGLESv1_CM.so', 'libGLESv2.so', 'libEGL.so', 'libOpenSLES.so', 'libjnigraphics.so', 'libandroid.so', 'liblog.so', 'libcutils.so', 'libutils.so', 'libbinder.so', 'libui.so', 'libgui.so', 'libmedia.so', 'libstagefright.so', 'libcamera_client.so', 'libsqlite.so', 'libsonivox.so', 'libexpat.so', 'libz.so', 'libcrypto.so', 'libssl.so', 'libstlport.so', 'libdvm.so', 'libnativehelper.so']
@@ -80,7 +81,7 @@ def elf_dynsyms(path):
 
 
 def elf_info(path):
-    info = {'needed': [], 'interp': None, 'runpath': None, 'flags': [], 'api': None, 'machine': None, 'class': None, 'type': None}
+    info = {'needed': [], 'interp': None, 'runpath': None, 'runpaths': [], 'flags': [], 'api': None, 'machine': None, 'class': None, 'type': None, 'has_sysv_hash': False, 'has_gnu_hash': False}
     try:
         out = subprocess.run(['readelf', '-h', path], capture_output=True, text=True, timeout=30).stdout
         for line in out.splitlines():
@@ -91,12 +92,19 @@ def elf_info(path):
             elif 'Type:' in line:
                 info['type'] = line.split(':', 1)[1].strip()
         out = subprocess.run(['readelf', '-d', '-W', path], capture_output=True, text=True, timeout=30).stdout
+        if '(HASH)' in out:
+            info['has_sysv_hash'] = True
+        if '(GNU_HASH)' in out:
+            info['has_gnu_hash'] = True
         for line in out.splitlines():
             m = re.search(r'\(NEEDED\)\s+Shared library: \[([^\]]+)\]', line)
             if m:
                 info['needed'].append(m.group(1))
             if '(RUNPATH)' in line or '(RPATH)' in line:
                 info['runpath'] = line.strip()
+                m2 = re.search(r'\[([^\]]*)\]', line)
+                if m2:
+                    info['runpaths'].append(m2.group(1))
         out = subprocess.run(['readelf', '-l', '-W', path], capture_output=True, text=True, timeout=30).stdout
         for line in out.splitlines():
             if 'Requesting program interpreter:' in line:
@@ -132,10 +140,15 @@ def main():
     args = ap.parse_args()
 
     tmp = None
+    zip_modes = {}
+    zip_namelist = []
     root = args.target
     if os.path.isfile(args.target) and zipfile.is_zipfile(args.target):
         tmp = tempfile.mkdtemp(prefix='bootstrap-audit-')
         with zipfile.ZipFile(args.target) as z:
+            zip_namelist = z.namelist()
+            for zi in z.infolist():
+                zip_modes[zi.filename] = (zi.external_attr >> 16) & 0o7777
             z.extractall(tmp)
         root = tmp
     if not os.path.isdir(root):
@@ -205,6 +218,7 @@ def main():
 
     apis = collections.Counter()
     bad_elf = []
+    runpath_ok = 0
     for p in sorted(elfs):
         rel = os.path.relpath(p, root)
         inf = elf_info(p)
@@ -230,8 +244,12 @@ def main():
         for s in weak:
             if s not in provided:
                 weak_unresolved[s][rel].append(p)
-        if inf['runpath']:
-            warnings.append('%s: has %s' % (rel, inf['runpath']))
+        if any(TARGET_RUNPATH in v.split(':') for v in inf.get('runpaths', [])):
+            runpath_ok += 1
+        else:
+            fatal.append('%s: missing DT_RUNPATH/DT_RPATH %s (has: %s)' % (rel, TARGET_RUNPATH, inf.get('runpaths')))
+        if not inf.get('has_sysv_hash'):
+            fatal.append('%s: missing DT_HASH (SysV hash required by API17 linker)' % rel)
 
     for rel, cls, mach in bad_elf:
         fatal.append('%s: not 32-bit ARM ELF (%s, %s)' % (rel, cls, mach))
@@ -242,6 +260,10 @@ def main():
             w('  API %d: %d ELF file(s)' % (api, cnt))
     else:
         w('  (no .note.android.ident notes found)')
+    w('')
+
+    w('--- ELF RUNPATH ---')
+    w('  ELF files with DT_RUNPATH/DT_RPATH containing %s: %d / %d' % (TARGET_RUNPATH, runpath_ok, len(elfs)))
     w('')
 
     w('--- undefined strong (GLOBAL) symbols not resolvable on API 17 ---')
@@ -308,6 +330,95 @@ def main():
                         break
             if not found and req in ('bin/bash', 'bin/sh', 'bin/apt', 'bin/dpkg', 'bin/coreutils', 'lib/libandroid-support.so'):
                 fatal.append('required path missing: ' + req)
+
+    # Second-stage script, login env, apt bits, crypto certs.
+    second_stage_rel = 'etc/termux/bootstrap/termux-bootstrap-second-stage.sh'
+    second_stage = os.path.join(root, second_stage_rel)
+    if not os.path.isfile(second_stage):
+        fatal.append('missing second-stage script: ' + second_stage_rel)
+        w('  second-stage script          MISSING')
+    else:
+        ss = open(second_stage, errors='replace').read()
+        if 'LD_LIBRARY_PATH' not in ss:
+            fatal.append('second-stage script does not set LD_LIBRARY_PATH')
+        if 'postinst' not in ss:
+            fatal.append('second-stage script does not run postinst scripts')
+        if 'termux-exec-ld-preload-lib' not in ss:
+            fatal.append('second-stage script does not configure termux-exec')
+        if 'exit 0' not in ss:
+            fatal.append('second-stage script does not end with exit 0')
+        if zip_modes:
+            mode = zip_modes.get(second_stage_rel)
+            if mode != 0o700:
+                fatal.append('second-stage zip mode is %o, expected 700' % (mode if mode is not None else 0))
+        w('  second-stage script          present')
+
+    login_path = os.path.join(root, 'bin/login')
+    if not os.path.isfile(login_path):
+        fatal.append('bin/login missing')
+    else:
+        login_txt = open(login_path, errors='replace').read()
+        if 'LD_LIBRARY_PATH' not in login_txt or TARGET_RUNPATH.replace('/lib', '/lib') not in login_txt:
+            fatal.append('bin/login does not export LD_LIBRARY_PATH to %s' % TARGET_RUNPATH)
+        if not login_txt.startswith('#!%s/bin/' % '/data/data/com.termux/files/usr'):
+            fatal.append('bin/login has unexpected shebang')
+        w('  bin/login LD_LIBRARY_PATH   ' + ('ok' if 'LD_LIBRARY_PATH' in login_txt else 'MISSING'))
+
+    dash_path = os.path.join(root, 'bin/dash')
+    if os.path.isfile(dash_path):
+        _defs, _strong, _weak = elf_dynsyms(dash_path)
+        dinf = elf_info(dash_path)
+        non_sys = [x for x in dinf['needed'] if x not in set(SYSTEM_LIBS)]
+        w('  bin/dash NEEDED             %s (non-system: %s)' % (', '.join(dinf['needed']), ', '.join(non_sys) or 'none'))
+
+    cert_path = os.path.join(root, 'etc/tls/cert.pem')
+    if not os.path.isfile(cert_path) or os.path.getsize(cert_path) < 100:
+        fatal.append('etc/tls/cert.pem missing or empty')
+        w('  etc/tls/cert.pem            MISSING')
+    else:
+        cert_txt = open(cert_path, errors='replace').read()
+        if 'BEGIN CERTIFICATE' not in cert_txt:
+            fatal.append('etc/tls/cert.pem has no PEM certificates')
+        w('  etc/tls/cert.pem            present (%d bytes)' % os.path.getsize(cert_path))
+
+    for cert_link in ['etc/ssl/certs', 'etc/ssl/cert.pem']:
+        if not os.path.lexists(os.path.join(root, cert_link)):
+            warnings.append(cert_link + ' not present (CA bundle is etc/tls/cert.pem)')
+
+    sources_path = os.path.join(root, 'etc/apt/sources.list')
+    if not os.path.isfile(sources_path):
+        fatal.append('etc/apt/sources.list missing')
+    else:
+        src_txt = open(sources_path, errors='replace').read()
+        if 'https://patrick-9936.github.io/termux-packages-android4/apt' not in src_txt:
+            fatal.append('etc/apt/sources.list does not point to API17 gh-pages repo')
+        w('  etc/apt/sources.list        ' + ('ok' if 'stable main' in src_txt else 'unexpected'))
+
+    for d in ['var/lib/apt/lists/partial', 'var/cache/apt/archives/partial', 'var/lib/dpkg/info', 'tmp']:
+        if not os.path.isdir(os.path.join(root, d)):
+            fatal.append('missing required directory: ' + d)
+    w('  apt/dpkg dirs               ' + ('ok' if os.path.isdir(os.path.join(root, 'var/lib/apt/lists/partial')) else 'MISSING'))
+
+    pkg_path = os.path.join(root, 'bin/pkg')
+    if os.path.isfile(pkg_path):
+        pkg_txt = open(pkg_path, errors='replace').read()
+        if not pkg_txt.startswith('#!/data/data/com.termux/files/usr/bin/sh'):
+            fatal.append('bin/pkg has unexpected shebang')
+        if '@TERMUX_PREFIX@' in pkg_txt:
+            fatal.append('bin/pkg contains unsubstituted @TERMUX_PREFIX@')
+        w('  bin/pkg                     present')
+
+    for binary, needle in [('bin/curl', '/data/data/com.termux/files/usr/etc/tls/cert.pem'),
+                           ('bin/openssl', '/data/data/com.termux/files/usr/etc/tls')]:
+        bp = os.path.join(root, binary)
+        if os.path.isfile(bp):
+            data = open(bp, 'rb').read()
+            if needle.encode() not in data:
+                warnings.append('%s does not contain expected path string %s' % (binary, needle))
+                w('  %-27s path-string MISSING' % binary)
+            else:
+                w('  %-27s CA path baked in' % binary)
+
     w('')
 
     w('--- warnings (%d) ---' % len(warnings))

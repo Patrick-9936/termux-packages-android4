@@ -1,0 +1,3 @@
+
+# API-17 CI: nano-editor.org/dist/latest/ no longer keeps old 4.6 release; use versioned dir.
+TERMUX_PKG_SRCURL=https://www.nano-editor.org/dist/v4/nano-${TERMUX_PKG_VERSION}.tar.xz

@@ -7,6 +7,12 @@ on:
         default: 'libandroid-support dash bash'
       api_level:
         default: '17'
+      force_rebuild:
+        description: 'clear .built-packages markers (rebuild all deps)'
+        default: 'false'
+      bootstrap_roots:
+        description: 'comma-separated root packages included in bootstrap zip'
+        default: 'apt,bash,dash,termux-tools,ca-certificates'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,6 +37,7 @@ jobs:
         env:
           API: ${{ inputs.api_level }}
           PKGS: ${{ inputs.packages }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild }}
         run: |
           mkdir -p out/debs cache/data cache/debs
           cp -f cache/debs/*.deb out/debs/ 2>/dev/null || true
@@ -41,24 +48,32 @@ jobs:
             -v "$PWD/cache/data:/data/data" \
             -v "$PWD/cache/debs:/cache_debs" \
             -v "$PWD/ci:/ci:ro" \
+            -v "$PWD/scripts:/scripts:ro" \
             -v "$PWD/overlay:/overlay:ro" \
             -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" \
             -w /home/builder/termux-packages \
             termux/package-builder:legacy bash /ci/build-inner.sh
       - name: Build APT repo, bootstrap zip and libtermux-bootstrap.so
         if: success()
+        env:
+          BOOTSTRAP_ROOTS: ${{ inputs.bootstrap_roots }}
         run: |
           mkdir -p out
           rm -f out/debs/ca-certificates-java*.deb
           python3 scripts/prune_debs.py out/debs
+          python3 scripts/fix_deb_rpath.py --check out/debs
           python3 scripts/make_apt_repo.py --deb-dir out/debs --out out/apt
-          python3 scripts/make_bootstrap.py --deb-dir out/debs --out-zip out/bootstrap-arm-api17.zip --roots apt,bash,dash,termux-tools,ca-certificates
+          python3 scripts/make_bootstrap.py --deb-dir out/debs --out-zip out/bootstrap-arm-api17.zip --roots "$BOOTSTRAP_ROOTS"
           (cd out && sha256sum bootstrap-arm-api17.zip > bootstrap-arm-api17.zip.sha256)
           docker run --rm --user 0 -e HOME=/home/builder -v "$PWD/out:/out" -v "$PWD/ci:/ci:ro" termux/package-builder:legacy bash /ci/make_bootstrap_so.sh
           (cd out && sha256sum libtermux-bootstrap.so > libtermux-bootstrap.so.sha256)
           tar czf out/apt-repo.tar.gz -C out apt
-          python3 scripts/audit_bootstrap.py out/bootstrap-arm-api17.zip --api-exports api-exports/17 --report out/audit.txt || true
+          python3 scripts/audit_bootstrap.py out/bootstrap-arm-api17.zip --api-exports api-exports/17 --report out/audit.txt
           ls -la out
+      - name: Smoke test bootstrap and APT repo
+        if: success()
+        run: |
+          python3 scripts/smoke_test_bootstrap.py             --zip out/bootstrap-arm-api17.zip             --apt-repo out/apt             --api-exports api-exports/17             --so out/libtermux-bootstrap.so             --report out/smoke-report.txt
       - name: Upload bootstrap artifacts
         if: success()
         uses: actions/upload-artifact@v4
@@ -71,6 +86,7 @@ jobs:
             out/libtermux-bootstrap.so.sha256
             out/apt-repo.tar.gz
             out/audit.txt
+            out/smoke-report.txt
           if-no-files-found: warn
       - name: Save build cache
         if: always()

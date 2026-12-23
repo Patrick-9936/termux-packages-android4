@@ -17,10 +17,12 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+import stat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_apt_repo import parse_ar, parse_control_from_deb  # noqa: E402
 from prune_debs import vercmp  # noqa: E402
+from elf_rpath import TARGET_RUNPATH, has_target_runpath  # noqa: E402
 
 PREFIX_REL = 'data/data/com.termux/files/usr'
 
@@ -72,7 +74,8 @@ def main():
     ap.add_argument('--deb-dir', required=True)
     ap.add_argument('--out-zip', required=True)
     ap.add_argument('--roots', default='apt,bash,dash,termux-tools,ca-certificates')
-    ap.add_argument('--second-stage-script', default=None)
+    default_second_stage = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bootstrap-second-stage.sh')
+    ap.add_argument('--second-stage-script', default=default_second_stage)
     ap.add_argument('--no-second-stage', action='store_true')
     args = ap.parse_args()
 
@@ -226,12 +229,32 @@ def main():
         if 'apt' in selected and not os.path.exists(os.path.join(prefix, 'etc/apt/sources.list')):
             raise RuntimeError('apt package did not install etc/apt/sources.list')
 
-        # Optional bootstrap second-stage script (app path).
+        # Bootstrap second-stage script at the exact path Termux 0.118.3 runs.
         if args.second_stage_script and not args.no_second_stage:
+            if not os.path.exists(args.second_stage_script):
+                raise RuntimeError('second-stage script not found: ' + args.second_stage_script)
             dest = os.path.join(prefix, 'etc/termux/bootstrap/termux-bootstrap-second-stage.sh')
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             shutil.copyfile(args.second_stage_script, dest)
             os.chmod(dest, 0o700)
+
+        # Verify every ELF in the bootstrap has the exact Termux lib RUNPATH.
+        missing_rpath = []
+        for dp, dn, fn in os.walk(prefix):
+            for n in fn:
+                p = os.path.join(dp, n)
+                if os.path.islink(p) or not os.path.isfile(p):
+                    continue
+                with open(p, 'rb') as fh:
+                    head = fh.read(4)
+                if head != b'\x7fELF':
+                    continue
+                with open(p, 'rb') as fh:
+                    data = fh.read()
+                if not has_target_runpath(data):
+                    missing_rpath.append(os.path.relpath(p, prefix))
+        if missing_rpath:
+            raise RuntimeError('ELF(s) missing RUNPATH %s: %s' % (TARGET_RUNPATH, ', '.join(missing_rpath[:20])))
 
         # Collect symlinks -> SYMLINKS.txt, remove symlinks from tree.
         symlinks = []
@@ -279,8 +302,12 @@ def main():
                     zi.external_attr = (0o40755 << 16) | 0x10
                     zf.writestr(zi, b'')
                 else:
-                    mode = 0o100755 if (arc.startswith('bin/') or arc.startswith('libexec/') or
-                                        arc == 'etc/termux/bootstrap/termux-bootstrap-second-stage.sh') else 0o100644
+                    if arc == 'etc/termux/bootstrap/termux-bootstrap-second-stage.sh':
+                        mode = 0o100700
+                    elif arc.startswith('bin/') or arc.startswith('libexec/'):
+                        mode = 0o100755
+                    else:
+                        mode = 0o100644
                     zi.external_attr = (mode << 16)
                     with open(p, 'rb') as fh:
                         zf.writestr(zi, fh.read())
