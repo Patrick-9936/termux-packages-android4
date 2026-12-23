@@ -1,0 +1,40 @@
+name: build-api17
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: 'space separated termux package names'
+        default: 'libandroid-support dash bash'
+      api_level:
+        default: '17'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone termux-packages android-5
+        run: git clone --depth 1 -b android-5 https://github.com/termux/termux-packages tp
+      - name: Pull legacy builder image
+        run: docker pull termux/package-builder:legacy
+      - name: Build inside container
+        env:
+          API: ${{ inputs.api_level }}
+          PKGS: ${{ inputs.packages }}
+        run: |
+          mkdir -p out/debs
+          chmod -R a+rwX tp out
+          docker run --rm \
+            -v "$PWD/tp:/home/builder/termux-packages" \
+            -v "$PWD/out:/out" \
+            -v "$PWD/ci:/ci:ro" \
+            -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" \
+            -w /home/builder/termux-packages \
+            termux/package-builder:legacy bash /ci/build-inner.sh
+      - name: Upload debs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debs-api${{ inputs.api_level }}-${{ github.run_id }}
+          path: out/debs/*.deb
+          if-no-files-found: warn
