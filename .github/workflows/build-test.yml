@@ -12,7 +12,7 @@ on:
         default: 'false'
       bootstrap_roots:
         description: 'comma-separated root packages included in bootstrap zip'
-        default: 'apt,bash,dash,termux-tools,ca-certificates'
+        default: 'apt,bash,dash,termux-tools,ca-certificates,busybox,nano,patch,unzip'
 jobs:
   build:
     runs-on: ubuntu-latest

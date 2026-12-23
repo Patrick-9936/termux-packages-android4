@@ -73,7 +73,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--deb-dir', required=True)
     ap.add_argument('--out-zip', required=True)
-    ap.add_argument('--roots', default='apt,bash,dash,termux-tools,ca-certificates')
+    ap.add_argument('--roots', default='apt,bash,dash,termux-tools,ca-certificates,busybox,nano,patch,unzip')
     default_second_stage = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bootstrap-second-stage.sh')
     ap.add_argument('--second-stage-script', default=default_second_stage)
     ap.add_argument('--no-second-stage', action='store_true')
