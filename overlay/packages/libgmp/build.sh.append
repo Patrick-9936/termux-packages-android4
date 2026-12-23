@@ -1,0 +1,3 @@
+
+# API-17 bootstrap: only the C library is needed (gawk, apt, etc.); skip C++ bindings.
+TERMUX_PKG_EXTRA_CONFIGURE_ARGS="--disable-cxx"

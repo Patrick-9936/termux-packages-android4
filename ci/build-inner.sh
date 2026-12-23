@@ -59,11 +59,14 @@ for pkg in $PKGS; do
   echo "==== [$pkg] building (API $TERMUX_PKG_API_LEVEL, arm) ===="
   if ! ./build-package.sh -a arm -o /out/debs "$pkg"; then
     echo "!!! BUILD FAILED: $pkg"
-    find "$HOME/.termux-build" -name config.log -newer /tmp/.build_start 2>/dev/null | while read -r cf; do
-      echo "--- CONFIG.LOG: $cf"
-      grep -n -E 'error:|cannot find|undefined reference|ld\.real: error' "$cf" | head -8 || true
-      awk '/error:|cannot find|undefined reference/{c=30} c&&c--{print}' "$cf" | head -80
-    done
+    newest=$(find "$HOME/.termux-build" -name config.log -newer /tmp/.build_start -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-)
+    if [ -n "$newest" ]; then
+      echo "--- NEWEST CONFIG.LOG: $newest"
+      cp -f "$newest" /out/failure-config.log 2>/dev/null || true
+      grep -n -E 'error:|cannot find|undefined reference|ld\.real: error' "$newest" | head -20 || true
+      echo "--- TAIL:"
+      tail -120 "$newest" || true
+    fi
     exit 1
   fi
   touch /tmp/.build_start

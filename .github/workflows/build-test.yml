@@ -97,5 +97,6 @@ jobs:
           name: debs-api${{ inputs.api_level }}-${{ github.run_id }}
           path: |
             out/debs/*.deb
+            out/failure-config.log
             out/ndk-r20-include.tar.gz
           if-no-files-found: warn
