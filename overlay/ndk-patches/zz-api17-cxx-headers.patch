@@ -1,5 +1,5 @@
 --- a/usr/include/stdlib.h	2019-05-22 18:49:28.000000000 +0600
-+++ b/usr/include/stdlib.h	2026-12-23 20:31:32.699391746 +0500
++++ b/usr/include/stdlib.h	2026-12-23 21:26:59.385799267 +0500
 @@ -52,10 +52,9 @@
  int atexit(void (*__fn)(void));
  
@@ -14,9 +14,22 @@
  
  
  char* getenv(const char* __name);
-@@ -256,10 +255,12 @@
+@@ -160,9 +159,7 @@
+ 
+ int getpt(void);
+ 
+-#if __ANDROID_API__ >= 21
+-int posix_openpt(int __flags) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int posix_openpt(int __flags);
+ 
+ char* ptsname(int __fd);
+ int ptsname_r(int __fd, char* __buf, size_t __n);
+@@ -254,12 +251,14 @@
+ void srand(unsigned int __seed) __INTRODUCED_IN(21);
+ long random(void) __INTRODUCED_IN(21);
  void srandom(unsigned int __seed) __INTRODUCED_IN(21);
- int grantpt(int __fd) __INTRODUCED_IN(21);
+-int grantpt(int __fd) __INTRODUCED_IN(21);
  
 -long long strtoll_l(const char* __s, char** __end_ptr, int __base, locale_t __l) __INTRODUCED_IN(21);
 -unsigned long long strtoull_l(const char* __s, char** __end_ptr, int __base, locale_t __l) __INTRODUCED_IN(21);
@@ -24,6 +37,7 @@
 -#else
 +#endif
 +/* API17 C++ compat: libc++ headers need these declarations. */
++int grantpt(int __fd);
 +long long strtoll_l(const char* __s, char** __end_ptr, int __base, locale_t __l);
 +unsigned long long strtoull_l(const char* __s, char** __end_ptr, int __base, locale_t __l);
 +long double strtold_l(const char* __s, char** __end_ptr, locale_t __l);

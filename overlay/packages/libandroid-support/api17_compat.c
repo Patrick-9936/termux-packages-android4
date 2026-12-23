@@ -355,3 +355,18 @@ int fexecve(int fd, char *const argv[], char *const envp[])
 	execve(path, argv, envp);
 	return -1;
 }
+
+/* --- posix_openpt / grantpt (API 21) --- */
+int posix_openpt(int flags)
+{
+	return open("/dev/ptmx", flags);
+}
+
+int grantpt(int fd)
+{
+	if (fd < 0) {
+		errno = EBADF;
+		return -1;
+	}
+	return 0;
+}
