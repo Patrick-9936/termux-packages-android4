@@ -48,7 +48,12 @@ grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xarg
 sed -i -E 's/TERMUX_PKG_API_LEVEL:="21"/TERMUX_PKG_API_LEVEL:="'"$TERMUX_PKG_API_LEVEL"'"/' scripts/build/termux_step_setup_variables.sh
 
 mkdir -p /out/debs
-trap 'cp -f debs/*.deb /out/debs/ 2>/dev/null || true' EXIT
+finish() {
+  cp -f debs/*.deb /out/debs/ 2>/dev/null || true
+  cp -f /out/debs/*.deb /cache_debs/ 2>/dev/null || true
+  chmod -R a+rwX /data/data /out 2>/dev/null || true
+}
+trap finish EXIT
 for pkg in $PKGS; do
   echo "==== [$pkg] building (API $TERMUX_PKG_API_LEVEL, arm) ===="
   ./build-package.sh -a arm -o /out/debs "$pkg"

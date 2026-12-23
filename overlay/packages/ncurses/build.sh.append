@@ -1,0 +1,21 @@
+
+# CI/API-17: rxvt-unicode and termite tarballs are only used for two extra terminfo
+# entries in termux_step_post_massage; their hosts return 401 on CI. Keep ncurses's own terminfo.
+TERMUX_PKG_SRCURL=(https://packages.termux.dev/files/ncurses-${TERMUX_PKG_VERSION:0:3}-${TERMUX_PKG_VERSION:4}.tgz)
+TERMUX_PKG_SHA256=(fdbd39234fc7e7f8e5fd08d2329014e085fa5c8d0a9cc9a919e94bbc9d411c0e)
+termux_step_post_massage() {
+	local TI=$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/share/terminfo
+	mv $TI $TERMUX_PKG_TMPDIR/full-terminfo
+	mkdir -p $TI/{a,d,e,n,l,p,r,s,t,v,x}
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/a/ansi $TI/a/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/d/{dtterm,dumb} $TI/d/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/e/eterm-color $TI/e/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/n/nsterm $TI/n/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/l/linux $TI/l/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/p/putty{,-256color} $TI/p/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/r/rxvt{,-256color} $TI/r/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/s/{screen{,2,-256color},st{,-256color}} $TI/s/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/t/tmux{,-256color} $TI/t/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/v/{vt52,vt100,vt102} $TI/v/
+	cp $TERMUX_PKG_TMPDIR/full-terminfo/x/xterm{,-color,-new,-16color,-256color,+256color} $TI/x/
+}
