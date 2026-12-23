@@ -18,7 +18,7 @@ jobs:
       - name: Pull legacy builder image
         run: docker pull termux/package-builder:legacy
       - name: Restore build cache (installed prefix + built debs)
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             cache/data
@@ -45,6 +45,14 @@ jobs:
             -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" \
             -w /home/builder/termux-packages \
             termux/package-builder:legacy bash /ci/build-inner.sh
+      - name: Save build cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            cache/data
+            cache/debs
+          key: api17-cache-v1-${{ github.run_id }}
       - name: Upload debs
         if: always()
         uses: actions/upload-artifact@v4

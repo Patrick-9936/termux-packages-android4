@@ -61,7 +61,8 @@ for pkg in $PKGS; do
     echo "!!! BUILD FAILED: $pkg"
     find "$HOME/.termux-build" -name config.log -newer /tmp/.build_start 2>/dev/null | while read -r cf; do
       echo "--- CONFIG.LOG: $cf"
-      tail -n 80 "$cf"
+      grep -n -E 'error:|cannot find|undefined reference|ld\.real: error' "$cf" | head -8 || true
+      awk '/error:|cannot find|undefined reference/{c=30} c&&c--{print}' "$cf" | head -80
     done
     exit 1
   fi
