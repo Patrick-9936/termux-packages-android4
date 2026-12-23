@@ -53,6 +53,17 @@ jobs:
             cache/data
             cache/debs
           key: api17-cache-v1-${{ github.run_id }}
+      - name: Sanitize deb filenames for upload
+        if: always()
+        run: |
+          rm -f out/debs/ca-certificates-java*.deb
+          for f in out/debs/*.deb; do
+            [ -e "$f" ] || continue
+            b=$(basename "$f")
+            nb=$(printf '%s' "$b" | tr ':' '_')
+            if [ "$b" != "$nb" ]; then mv -f "$f" "out/debs/$nb"; fi
+          done
+          ls -la out/debs | head -50
       - name: Upload debs
         if: always()
         uses: actions/upload-artifact@v4

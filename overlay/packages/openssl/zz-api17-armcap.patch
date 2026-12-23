@@ -1,0 +1,15 @@
+--- a/crypto/armcap.c
++++ b/crypto/armcap.c
+@@ -67,8 +67,12 @@
+ void OPENSSL_cpuid_setup(void) __attribute__ ((constructor));
+ # endif
+ 
++# if defined(__ANDROID_API__) && __ANDROID_API__ < 18
++/* getauxval() is unavailable on Android API < 18; use SIGILL probing instead. */
++# else
+ #   include <sys/auxv.h>
+ #   define OSSL_IMPLEMENT_GETAUXVAL
++# endif
+ 
+ /*
+  * ARM puts the feature bits for Crypto Extensions in AT_HWCAP2, whereas

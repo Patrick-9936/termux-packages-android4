@@ -17,6 +17,7 @@
 #include <limits.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <fcntl.h>
 
 /* --- mbtowc / wctomb (bionic/OpenBSD, API 21) --- */
 int mbtowc(wchar_t *pwc, const char *s, size_t n)
@@ -186,4 +187,39 @@ int compat_mkfifo_export(const char *path, mode_t mode)
 {
 	mode_t m = (mode & 07777) | S_IFIFO;
 	return mknod(path, m, 0);
+}
+
+/* --- getauxval (API 18) --- */
+unsigned long compat_getauxval_export(unsigned long type) __asm__("getauxval");
+unsigned long compat_getauxval_export(unsigned long type)
+{
+	static int loaded;
+	static unsigned long hwcap;
+	static unsigned long hwcap2;
+	if (!loaded) {
+		int fd = open("/proc/self/auxv", O_RDONLY);
+		if (fd >= 0) {
+			unsigned long buf[64];
+			ssize_t n;
+			while ((n = read(fd, buf, sizeof(buf))) > 0) {
+				size_t i;
+				for (i = 0; i + 1 < (size_t)n / sizeof(unsigned long); i += 2) {
+					if (buf[i] == 16)
+						hwcap = buf[i + 1];
+					else if (buf[i] == 26)
+						hwcap2 = buf[i + 1];
+					else if (buf[i] == 0)
+						break;
+				}
+			}
+			close(fd);
+		}
+		loaded = 1;
+	}
+	if (type == 16)
+		return hwcap;
+	if (type == 26)
+		return hwcap2;
+	errno = ENOENT;
+	return 0;
 }
