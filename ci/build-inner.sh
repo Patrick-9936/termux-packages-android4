@@ -85,7 +85,7 @@ open(p, 'w').write(s.replace(old, new, 1))
 p = 'scripts/build/termux_step_setup_toolchain.sh'
 s = open(p).read()
 old = 'CFLAGS+=" -march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb"'
-new = 'CFLAGS+=" -march=armv7-a -mfpu=vfpv3-d16 -mno-neon -mfloat-abi=softfp -mthumb -fno-vectorize -fno-slp-vectorize"'
+new = 'CFLAGS+=" -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=softfp -mthumb -fno-vectorize -fno-slp-vectorize"'
 assert old in s, 'CFLAGS neon line not found'
 open(p, 'w').write(s.replace(old, new, 1))
 
