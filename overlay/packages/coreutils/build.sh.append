@@ -7,10 +7,11 @@
 # "no"). That creates a local `strtod` trampoline -> rpl_strtod -> strtod
 # infinite recursion (SIGSEGV / stack overflow) in every caller of cl_strtod:
 # sleep, timeout, tail -s, seq, sort -g, printf %f, etc.
-# Tell configure that strtold and strtod are usable; bionic's header already
-# maps strtold to strtod for API < 21.
+# Tell configure that strtold is usable (bionic's header already maps it to
+# strtod for API < 21) so gnulib skips compiling its colliding lib/strtold.c.
+# Keep gnulib's rpl_strtod replacement enabled; with no local strtod wrapper it
+# calls the real libc strtod() and its c-strtod path uses setlocale (API17-safe).
 export ac_cv_func_strtold=yes
-export gl_cv_func_strtod_works=yes
 export gl_cv_func_strtold_works=yes
 
 # API-17 revision bump so cached builds rebuild coreutils with the fix.
