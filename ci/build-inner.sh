@@ -22,7 +22,14 @@ if [ -d /overlay/packages ]; then
     if [ ! -d "packages/$pkg" ]; then echo "[!] overlay: no such package $pkg"; continue; fi
     for f in "$pdir"/*; do
       bn=$(basename "$f")
-      if [ "$bn" = "build.sh.append" ]; then
+      if [ "$bn" = "rm-list.txt" ]; then
+        while IFS= read -r rf; do
+          [ -z "$rf" ] && continue
+          case "$rf" in \#*) continue ;; esac
+          echo "    overlay rm -> packages/$pkg/$rf"
+          rm -f "packages/$pkg/$rf"
+        done < "$f"
+      elif [ "$bn" = "build.sh.append" ]; then
         # buildorder.py unions every TERMUX_PKG_DEPENDS= line in build.sh, so when the
         # overlay overrides dependencies we must remove the original assignment first.
         if grep -q '^TERMUX_PKG_DEPENDS=' "$f"; then
