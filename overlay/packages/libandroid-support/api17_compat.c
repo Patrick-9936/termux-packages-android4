@@ -20,6 +20,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <fcntl.h>
+#include <sys/syscall.h>
 
 /* --- mbtowc / wctomb (bionic/OpenBSD, API 21) --- */
 int mbtowc(wchar_t *pwc, const char *s, size_t n)
@@ -298,4 +299,11 @@ float log2f(float x)
 long double log2l(long double x)
 {
 	return (long double)(log((double)x) / 0.693147180559945309417232121458176568);
+}
+
+/* --- mknodat (API 21; used by tar) --- */
+int compat_mknodat_export(int dirfd, const char *path, mode_t mode, dev_t dev) __asm__("mknodat");
+int compat_mknodat_export(int dirfd, const char *path, mode_t mode, dev_t dev)
+{
+	return syscall(__NR_mknodat, dirfd, path, mode, dev);
 }

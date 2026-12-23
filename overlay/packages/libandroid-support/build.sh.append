@@ -15,4 +15,4 @@ termux_step_make() {
 }
 
 # API-17 compat revision bump so cached builds are rebuilt.
-TERMUX_PKG_REVISION=11
+TERMUX_PKG_REVISION=12
