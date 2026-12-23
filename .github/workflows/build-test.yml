@@ -50,7 +50,7 @@ jobs:
             -v "$PWD/ci:/ci:ro" \
             -v "$PWD/scripts:/scripts:ro" \
             -v "$PWD/overlay:/overlay:ro" \
-            -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" \
+            -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" -e FORCE_REBUILD="$FORCE_REBUILD" \
             -w /home/builder/termux-packages \
             termux/package-builder:legacy bash /ci/build-inner.sh
       - name: Build APT repo, bootstrap zip and libtermux-bootstrap.so
