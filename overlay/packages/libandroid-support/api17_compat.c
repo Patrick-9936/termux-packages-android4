@@ -307,3 +307,51 @@ int compat_mknodat_export(int dirfd, const char *path, mode_t mode, dev_t dev)
 {
 	return syscall(__NR_mknodat, dirfd, path, mode, dev);
 }
+
+/* --- execvpe (API 21) / fexecve (API 28) --- */
+int execvpe(const char *file, char *const argv[], char *const envp[])
+{
+	const char *path;
+	const char *p;
+	char buf[PATH_MAX];
+	if (file == NULL || *file == '\0') {
+		errno = ENOENT;
+		return -1;
+	}
+	if (strchr(file, '/') != NULL)
+		return execve(file, argv, envp);
+	path = getenv("PATH");
+	if (path == NULL)
+		path = "/bin:/usr/bin";
+	p = path;
+	while (1) {
+		const char *end = strchr(p, ':');
+		size_t dlen = end ? (size_t)(end - p) : strlen(p);
+		size_t flen = strlen(file);
+		if (dlen + 1 + flen + 1 <= sizeof(buf)) {
+			if (dlen == 0) {
+				memcpy(buf, file, flen + 1);
+			} else {
+				memcpy(buf, p, dlen);
+				buf[dlen] = '/';
+				memcpy(buf + dlen + 1, file, flen + 1);
+			}
+			execve(buf, argv, envp);
+			if (errno != ENOENT && errno != ENOTDIR)
+				return -1;
+		}
+		if (end == NULL)
+			break;
+		p = end + 1;
+	}
+	errno = ENOENT;
+	return -1;
+}
+
+int fexecve(int fd, char *const argv[], char *const envp[])
+{
+	char path[32];
+	snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+	execve(path, argv, envp);
+	return -1;
+}

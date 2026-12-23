@@ -171,3 +171,27 @@
  
  
  double logb(double __x);
+--- a/usr/include/unistd.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/unistd.h	2026-12-23 21:03:52.413800259 +0500
+@@ -96,9 +96,7 @@
+ int execv(const char* __path, char* const* __argv);
+ int execvp(const char* __file, char* const* __argv);
+ 
+-#if __ANDROID_API__ >= 21
+-int execvpe(const char* __file, char* const* __argv, char* const* __envp) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int execvpe(const char* __file, char* const* __argv, char* const* __envp);
+ 
+ int execve(const char* __file, char* const* __argv, char* const* __envp);
+ int execl(const char* __path, const char* __arg0, ...) __attribute__((__sentinel__));
+@@ -106,9 +104,7 @@
+ int execle(const char* __path, const char* __arg0, ... /*,  char* const* __envp */)
+     __attribute__((__sentinel__(1)));
+ 
+-#if __ANDROID_API__ >= 28
+-int fexecve(int __fd, char* const* __argv, char* const* __envp) __INTRODUCED_IN(28);
+-#endif /* __ANDROID_API__ >= 28 */
++int fexecve(int __fd, char* const* __argv, char* const* __envp);
+ 
+ 
+ int nice(int __incr);
