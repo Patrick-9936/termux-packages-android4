@@ -1,0 +1,29 @@
+# API17 SM-T110 CPU has VFPv3-D16 but NO NEON. OpenSSL's hand-written ARM
+# assembly embeds runtime-dispatched NEON/ARMv8-crypto routines (libcrypto had
+# 4979 NEON instructions), which fail the strict zero-NEON audit. Build C-only:
+# -mfpu=vfpv3-d16 + -fno-vectorize/-fno-slp-vectorize then guarantees no NEON.
+termux_step_configure() {
+	if $TERMUX_ON_DEVICE_BUILD; then
+		termux_error_exit "Package '$TERMUX_PKG_NAME' is not safe for on-device builds."
+	fi
+
+	CFLAGS+=" -DNO_SYSLOG"
+	if [ $TERMUX_ARCH = arm ]; then
+		CFLAGS+=" -fno-integrated-as"
+	fi
+
+	perl -p -i -e "s@TERMUX_CFLAGS@$CFLAGS@g" Configure
+	rm -Rf $TERMUX_PREFIX/lib/libcrypto.* $TERMUX_PREFIX/lib/libssl.*
+	test $TERMUX_ARCH = "arm" && TERMUX_OPENSSL_PLATFORM="android-arm"
+	./Configure $TERMUX_OPENSSL_PLATFORM \
+		--prefix=$TERMUX_PREFIX \
+		--openssldir=$TERMUX_PREFIX/etc/tls \
+		shared \
+		no-asm \
+		no-ssl \
+		no-comp \
+		no-dso \
+		no-hw \
+		no-srp \
+		no-tests
+}

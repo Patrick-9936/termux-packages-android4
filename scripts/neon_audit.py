@@ -94,6 +94,28 @@ class Elf32:
         return map_by_sec
 
 
+    def function_ranges(self):
+        """Return dict section_index -> list of (start, end) for sized STT_FUNC symbols."""
+        STT_FUNC = 2
+        ranges = {}
+        for sec in self.sections:
+            if sec['type'] != SHT_SYMTAB or sec['entsize'] < 16:
+                continue
+            count = sec['size'] // sec['entsize']
+            for i in range(count):
+                off = sec['offset'] + i * sec['entsize']
+                if off + 16 > len(self.data):
+                    break
+                st_name, st_value, st_size, st_info, st_other, st_shndx = struct.unpack_from('<IIIBBH', self.data, off)
+                if (st_info & 0xf) != STT_FUNC or st_size == 0:
+                    continue
+                if st_shndx >= len(self.sections):
+                    continue
+                start = st_value & ~1  # ARM Thumb function symbols have bit 0 set
+                ranges.setdefault(st_shndx, []).append((start, start + st_size))
+        return ranges
+
+
 _md_arm = Cs(CS_ARCH_ARM, CS_MODE_ARM)
 _md_thumb = Cs(CS_ARCH_ARM, CS_MODE_THUMB)
 _md_arm.detail = True
@@ -130,6 +152,7 @@ def scan_elf_bytes(data, label=''):
         res['error'] = 'not ELF32 ARM'
         return res
     map_by_sec = elf.mapping_symbols()
+    func_by_sec = elf.function_ranges() if map_by_sec else {}
     if map_by_sec:
         res['mapped'] = True
     exec_secs = [s for s in elf.sections if (s['flags'] & SHF_EXECINSTR) and s['size'] > 0]
@@ -149,6 +172,18 @@ def scan_elf_bytes(data, label=''):
                 next_addr = maps[idx + 1][0] if idx + 1 < len(maps) else sec['addr'] + sec['size']
                 start = max(maddr, sec['addr'])
                 end = min(next_addr, sec['addr'] + sec['size'])
+                if idx == len(maps) - 1 and func_by_sec.get(sec['index']):
+                    # Linker-generated ARM/Thumb branch veneers can be appended after the
+                    # last function without $a/$t/$d mapping symbols. They contain no NEON
+                    # and decoding them in the wrong mode false-positives, so stop the final
+                    # region at the end of the last sized function symbol.
+                    sec_funcs = [(a, b) for a, b in func_by_sec[sec['index']]
+                                 if maddr <= a < sec['addr'] + sec['size']]
+                    if sec_funcs:
+                        last_end = max(b for _a, b in sec_funcs)
+                        if start < last_end < end:
+                            res['trailing_skipped'] = res.get('trailing_skipped', 0) + (end - last_end)
+                            end = last_end
                 if end <= start:
                     continue
                 if mtype == 'd':
@@ -266,6 +301,7 @@ def main():
     total_insns = sum(r.get('instructions', 0) for r in elfs)
     total_regions = sum(r.get('regions', 0) for r in elfs)
     total_hits = sum(len(r.get('neon', [])) for r in elfs)
+    total_trailing = sum(r.get('trailing_skipped', 0) for r in elfs)
     errors = [r for r in results if r.get('error') and r.get('elf')]
 
     lines = []
@@ -277,6 +313,7 @@ def main():
     out('=== Mapping-aware ARM NEON audit ===')
     out('ELF files scanned: %d  (mapping-aware: %d, fallback dual-mode: %d)' % (len(elfs), len(mapped), len(unmapped)))
     out('code regions: %d   instructions decoded: %d' % (total_regions, total_insns))
+    out('untracked linker-veneer tail bytes skipped: %d' % total_trailing)
     out('NEON instructions: %d in %d file(s)' % (total_hits, len(neon_files)))
     if unmapped:
         # compact list of unmapped ELF labels

@@ -70,6 +70,11 @@ jobs:
           tar czf out/apt-repo.tar.gz -C out apt
           python3 scripts/audit_bootstrap.py out/bootstrap-arm-api17.zip --api-exports api-exports/17 --report out/audit.txt
           ls -la out
+      - name: Install Capstone for NEON audit
+        if: success()
+        run: |
+          python3 -m pip install --user --break-system-packages capstone
+          python3 -c 'import capstone; print("capstone", capstone.__version__)'
       - name: Mapping-aware NEON audit
         if: success()
         run: |
