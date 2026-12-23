@@ -2,3 +2,9 @@
 # API-17 bootstrap: gpgv (from gnupg) is not built; our repo is consumed with [trusted=yes]/signed-by optional.
 # libandroid-support provides API17-21 runtime shims needed by libc++_shared/apt.
 TERMUX_PKG_DEPENDS="coreutils, dpkg, findutils, grep, libandroid-support, libc++, libcurl, liblzma, sed, termux-licenses, zlib"
+
+# API-17 bootstrap: default APT repository is our GitHub Pages repo with API17-built packages.
+termux_step_post_massage() {
+	mkdir -p "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/etc/apt"
+	printf '# Termux API17 (Android 4.2.2) repository:\ndeb [trusted=yes] https://patrick-9936.github.io/termux-packages-android4/apt stable main\n' > "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/etc/apt/sources.list"
+}

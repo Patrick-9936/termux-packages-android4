@@ -177,8 +177,6 @@ def main():
     with open(os.path.join(dists, 'Release'), 'w') as fh:
         fh.write('\n'.join(release) + '\n')
 
-    with open(os.path.join(dists, 'Release.gpg'), 'w') as fh:
-        pass
     print('[*] repo generated at %s: arm=%d all=%d debs' % (out, len(entries['arm']), len(entries['all'])))
     for pkg, ver, _ in sorted(entries['arm'] + entries['all'], key=lambda x: x[0]):
         print('    %-24s %s' % (pkg, ver))
