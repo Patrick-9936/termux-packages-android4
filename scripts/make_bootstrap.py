@@ -153,7 +153,11 @@ def main():
                 for m in members:
                     if m.name in ('.', './'):
                         continue
-                    tf.extract(m, rootfs, set_attrs=True, numeric_owner=False)
+                    try:
+                        # Termux debs legitimately contain absolute symlinks into the fixed prefix.
+                        tf.extract(m, rootfs, set_attrs=True, numeric_owner=False, filter='fully_trusted')
+                    except TypeError:
+                        tf.extract(m, rootfs, set_attrs=True, numeric_owner=False)
                 # dpkg .list
                 list_lines = []
                 for m in members:
