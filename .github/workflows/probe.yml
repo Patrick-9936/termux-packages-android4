@@ -1,0 +1,48 @@
+name: probe-ndk-api17
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull legacy builder image and extract NDK platform libs
+        run: |
+          set -x
+          timeout 600 docker pull termux/package-builder:legacy
+          cid=$(docker create termux/package-builder:legacy)
+          echo "cid=$cid" >> $GITHUB_ENV
+          docker cp $cid:/home/builder/lib/android-ndk/platforms ./ndk-platforms
+          docker cp $cid:/home/builder/lib/android-ndk/sysroot/usr/include ./ndk-include || true
+          docker rm $cid
+          ls ndk-platforms
+          ls ndk-platforms/android-17/arch-arm/usr/lib | head -30
+          ls ndk-platforms/android-21/arch-arm/usr/lib | head -30
+      - name: Dump API export symbol lists
+        run: |
+          mkdir -p api
+          for api in 16 17 18 19 21 23 24; do
+            d=ndk-platforms/android-$api/arch-arm/usr/lib
+            [ -d "$d" ] || continue
+            mkdir -p api/$api
+            for f in libc.so libm.so libdl.so liblog.so libandroid.so libz.so; do
+              [ -e "$d/$f" ] || continue
+              { readelf -h "$d/$f" | grep Type; readelf --dyn-syms -W "$d/$f" | awk '$4=="FUNC"||$4=="OBJECT"||$4=="IFUNC"{print $8}' | sed 's/@.*//' | sort -u; } > api/$api/$f.txt
+            done
+          done
+          wc -l api/17/libc.so.txt api/21/libc.so.txt
+          echo "=== in 21 not in 17 (libc) ==="
+          comm -13 <(tail -n +2 api/17/libc.so.txt) <(tail -n +2 api/21/libc.so.txt) | tr '\n' ' '
+          echo
+          tar czf api-libs.tar.gz api ndk-platforms/android-17/arch-arm/usr/lib
+          ls -la api-libs.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ndk-api-libs
+          path: api-libs.tar.gz
+      - name: Test docker cross-build env
+        run: |
+          docker run --rm termux/package-builder:legacy bash -lc 'set -x; ls /home/builder/lib/android-ndk; cat /home/builder/lib/android-ndk/source.properties; which clang; gcc --version | head -1; python3 --version; ls /home/builder/lib/android-sdk 2>/dev/null | head'
