@@ -10,10 +10,15 @@ echo "HOME=$HOME NDK=${NDK:-<unset>} ANDROID_HOME=${ANDROID_HOME:-<unset>}"
 _NDK="${NDK:-/home/builder/lib/android-ndk}"
 echo "NDK dir: $_NDK"; cat "$_NDK/source.properties" 2>/dev/null | head -3
 echo "--- wrappers matching android${TERMUX_PKG_API_LEVEL}-clang:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "android${TERMUX_PKG_API_LEVEL}-clang" | sort -u | head -20 || true
-echo "--- all arm/armv7 wrappers:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "^(arm|aarch64)" | head -30 || true
+echo "--- armv7a clang wrappers:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "^armv7a.*-clang(\+\+)?$" | tr "\n" " "; echo
 echo "--- platforms:"; ls "$_NDK/platforms/" | tr "\n" " "; echo
 echo "--- clang version:"; "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version 2>&1 | head -2
 if [ "${DEBUG_LIST:-0}" = "1" ]; then ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" | head -120; echo "--- sysroot dirs"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/"; exit 0; fi
+
+# NDK r20 only ships 32-bit clang wrappers for API < 21; drop 64-bit hosts from toolchain setup.
+if [ "$TERMUX_PKG_API_LEVEL" -lt 21 ]; then
+  sed -i 's/for HOST_PLAT in aarch64-linux-android armv7a-linux-androideabi i686-linux-android x86_64-linux-android; do/for HOST_PLAT in armv7a-linux-androideabi; do/' scripts/build/termux_step_setup_toolchain.sh
+fi
 
 # Force requested API level everywhere in the build system.
 grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xargs -r sed -i -E 's/^TERMUX_PKG_API_LEVEL=.*/TERMUX_PKG_API_LEVEL='"$TERMUX_PKG_API_LEVEL"'/'
