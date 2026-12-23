@@ -23,6 +23,11 @@ if [ -d /overlay/packages ]; then
     for f in "$pdir"/*; do
       bn=$(basename "$f")
       if [ "$bn" = "build.sh.append" ]; then
+        # buildorder.py unions every TERMUX_PKG_DEPENDS= line in build.sh, so when the
+        # overlay overrides dependencies we must remove the original assignment first.
+        if grep -q '^TERMUX_PKG_DEPENDS=' "$f"; then
+          sed -i '/^TERMUX_PKG_DEPENDS=/d' "packages/$pkg/build.sh"
+        fi
         cat "$f" >> "packages/$pkg/build.sh"
       else
         cp -f "$f" "packages/$pkg/$bn"
