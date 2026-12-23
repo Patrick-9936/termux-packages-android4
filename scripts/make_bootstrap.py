@@ -213,7 +213,7 @@ def main():
             p = os.path.join(prefix, f)
             if not os.path.exists(p):
                 open(p, 'w').close()
-        if not os.path.exists(os.path.join(prefix, 'etc/apt/sources.list')):
+        if 'apt' in selected and not os.path.exists(os.path.join(prefix, 'etc/apt/sources.list')):
             raise RuntimeError('apt package did not install etc/apt/sources.list')
 
         # Optional bootstrap second-stage script (app path).
