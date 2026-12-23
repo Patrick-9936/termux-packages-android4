@@ -1,0 +1,18 @@
+
+# API-17 compat shims (see api17_compat.c)
+termux_step_make() {
+	local c_file
+	mkdir objects
+	for c_file in $(find src -type f -iname \*.c); do
+		$CC $CPPFLAGS $CFLAGS -std=c99 -DNULL=0 -fPIC -Iinclude \
+			-c $c_file -o ./objects/$(basename "$c_file").o
+	done
+	$CC $CPPFLAGS $CFLAGS -std=c99 -DNULL=0 -fPIC -Iinclude \
+		-c "$TERMUX_PKG_BUILDER_DIR/api17_compat.c" -o ./objects/api17_compat.o
+	cd objects
+	ar rcu ../libandroid-support.a *.o
+	$CC $LDFLAGS -shared -o ../libandroid-support.so *.o
+}
+
+# API-17 compat revision bump so cached builds are rebuilt.
+TERMUX_PKG_REVISION=7

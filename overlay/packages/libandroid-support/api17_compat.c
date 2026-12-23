@@ -1,0 +1,189 @@
+#define _GNU_SOURCE 1
+/* API-17 (Android 4.2.2) libc compatibility shims exported by libandroid-support.so.
+ * These functions exist in bionic only starting with API 18/21:
+ *   mbtowc, wctomb, getdelim, getline, dprintf, vdprintf, stpcpy, stpncpy, localeconv, mkfifo.
+ * Implementations are based on OpenBSD/bionic (mbtowc/wctomb) and POSIX semantics.
+ * Functions whose names are marked __INTRODUCED_IN(>17) in NDK r20 headers are
+ * defined under internal names with an asm() label to avoid clang's availability errors.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+#include <unistd.h>
+#include <errno.h>
+#include <wchar.h>
+#include <locale.h>
+#include <limits.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+/* --- mbtowc / wctomb (bionic/OpenBSD, API 21) --- */
+int mbtowc(wchar_t *pwc, const char *s, size_t n)
+{
+	static mbstate_t mbs;
+	size_t rval;
+	if (s == NULL) {
+		memset(&mbs, 0, sizeof(mbs));
+		return 0;
+	}
+	rval = mbrtowc(pwc, s, n, &mbs);
+	if (rval == (size_t)-1 || rval == (size_t)-2)
+		return -1;
+	return (int)rval;
+}
+
+int wctomb(char *s, wchar_t wc)
+{
+	static mbstate_t mbs;
+	size_t rval;
+	if (s == NULL) {
+		memset(&mbs, 0, sizeof(mbs));
+		return 0;
+	}
+	if ((rval = wcrtomb(s, wc, &mbs)) == (size_t)-1)
+		return -1;
+	return (int)rval;
+}
+
+/* --- localeconv (C locale, API 21) --- */
+struct lconv *localeconv(void)
+{
+	static struct lconv c;
+	static int initialized;
+	if (!initialized) {
+		memset(&c, 0, sizeof(c));
+		c.decimal_point = (char *)".";
+		c.thousands_sep = (char *)"";
+		c.grouping = (char *)"";
+		c.int_curr_symbol = (char *)"";
+		c.currency_symbol = (char *)"";
+		c.mon_decimal_point = (char *)"";
+		c.mon_thousands_sep = (char *)"";
+		c.mon_grouping = (char *)"";
+		c.positive_sign = (char *)"";
+		c.negative_sign = (char *)"";
+		c.int_frac_digits = CHAR_MAX;
+		c.frac_digits = CHAR_MAX;
+		c.p_cs_precedes = CHAR_MAX;
+		c.p_sep_by_space = CHAR_MAX;
+		c.n_cs_precedes = CHAR_MAX;
+		c.n_sep_by_space = CHAR_MAX;
+		c.p_sign_posn = CHAR_MAX;
+		c.n_sign_posn = CHAR_MAX;
+		initialized = 1;
+	}
+	return &c;
+}
+
+/* --- getdelim / getline (POSIX, API 18/21) --- */
+static ssize_t compat_getdelim(char **lineptr, size_t *n, int delim, FILE *stream)
+{
+	size_t pos = 0;
+	int c;
+	if (lineptr == NULL || n == NULL || stream == NULL) {
+		errno = EINVAL;
+		return -1;
+	}
+	if (*lineptr == NULL || *n == 0) {
+		*n = 120;
+		*lineptr = (char *)malloc(*n);
+		if (*lineptr == NULL)
+			return -1;
+	}
+	while (1) {
+		c = getc(stream);
+		if (c == EOF) {
+			if (pos == 0)
+				return -1;
+			break;
+		}
+		if (pos + 1 >= *n) {
+			size_t newn = *n + *n / 2 + 32;
+			char *p = (char *)realloc(*lineptr, newn);
+			if (p == NULL)
+				return -1;
+			*lineptr = p;
+			*n = newn;
+		}
+		(*lineptr)[pos++] = (char)c;
+		if (c == delim)
+			break;
+	}
+	(*lineptr)[pos] = '\0';
+	return (ssize_t)pos;
+}
+
+ssize_t compat_getdelim_export(char **lineptr, size_t *n, int delim, FILE *stream) __asm__("getdelim");
+ssize_t compat_getdelim_export(char **lineptr, size_t *n, int delim, FILE *stream)
+{
+	return compat_getdelim(lineptr, n, delim, stream);
+}
+
+ssize_t compat_getline_export(char **lineptr, size_t *n, FILE *stream) __asm__("getline");
+ssize_t compat_getline_export(char **lineptr, size_t *n, FILE *stream)
+{
+	return compat_getdelim(lineptr, n, '\n', stream);
+}
+
+/* --- dprintf / vdprintf (POSIX, API 21) --- */
+int compat_vdprintf_export(int fd, const char *fmt, va_list ap) __asm__("vdprintf");
+int compat_vdprintf_export(int fd, const char *fmt, va_list ap)
+{
+	char *buf = NULL;
+	int len;
+	ssize_t written;
+	va_list ap2;
+	va_copy(ap2, ap);
+	len = vasprintf(&buf, fmt, ap2);
+	va_end(ap2);
+	if (len < 0)
+		return -1;
+	written = write(fd, buf, (size_t)len);
+	free(buf);
+	if (written < 0)
+		return -1;
+	return (int)written;
+}
+
+int compat_dprintf_export(int fd, const char *fmt, ...) __asm__("dprintf");
+int compat_dprintf_export(int fd, const char *fmt, ...)
+{
+	va_list ap;
+	int r;
+	va_start(ap, fmt);
+	r = compat_vdprintf_export(fd, fmt, ap);
+	va_end(ap);
+	return r;
+}
+
+/* --- stpcpy / stpncpy (API 21) --- */
+char *compat_stpcpy_export(char *dst, const char *src) __asm__("stpcpy");
+char *compat_stpcpy_export(char *dst, const char *src)
+{
+	while ((*dst = *src++) != '\0')
+		dst++;
+	return dst;
+}
+
+char *compat_stpncpy_export(char *dst, const char *src, size_t n) __asm__("stpncpy");
+char *compat_stpncpy_export(char *dst, const char *src, size_t n)
+{
+	size_t i;
+	for (i = 0; i < n; i++) {
+		dst[i] = src[i];
+		if (src[i] == '\0') {
+			memset(dst + i + 1, 0, n - i - 1);
+			return dst + i;
+		}
+	}
+	return dst + n;
+}
+
+/* --- mkfifo (API 21) --- */
+int compat_mkfifo_export(const char *path, mode_t mode) __asm__("mkfifo");
+int compat_mkfifo_export(const char *path, mode_t mode)
+{
+	mode_t m = (mode & 07777) | S_IFIFO;
+	return mknod(path, m, 0);
+}
