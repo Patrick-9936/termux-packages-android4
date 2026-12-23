@@ -256,6 +256,34 @@ def main():
         if missing_rpath:
             raise RuntimeError('ELF(s) missing RUNPATH %s: %s' % (TARGET_RUNPATH, ', '.join(missing_rpath[:20])))
 
+        # Prune dangling symlinks (e.g. busybox service links pointing at termux-services
+        # which is not part of this minimal bootstrap) so every SYMLINKS entry resolves.
+        def _resolve_link(cur, depth=0):
+            if depth > 40:
+                return None
+            if cur in link_map:
+                target = link_map[cur]
+                if target.startswith(PREFIX_REL + '/'):
+                    nxt = target[len(PREFIX_REL) + 1:]
+                elif target.startswith('/'):
+                    return None
+                else:
+                    nxt = os.path.normpath(os.path.join(os.path.dirname(cur), target))
+                return _resolve_link(nxt, depth + 1)
+            return cur
+
+        link_map = {}
+        for dp, dn, fn in os.walk(prefix):
+            for n in list(dn) + list(fn):
+                p = os.path.join(dp, n)
+                if os.path.islink(p):
+                    link_map[os.path.relpath(p, prefix)] = os.readlink(p)
+        for rel in list(link_map):
+            resolved = _resolve_link(rel)
+            if resolved is None or not os.path.lexists(os.path.join(prefix, resolved)):
+                print('[*] prune dangling symlink: %s -> %s' % (rel, link_map[rel]))
+                os.unlink(os.path.join(prefix, rel))
+
         # Collect symlinks -> SYMLINKS.txt, remove symlinks from tree.
         symlinks = []
         for dp, dn, fn in os.walk(prefix):

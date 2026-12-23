@@ -22,3 +22,10 @@ termux_step_configure() {
 	unset CFLAGS LDFLAGS
 	make oldconfig
 }
+
+# Remove service logger links that point to termux-services (not part of bootstrap).
+termux_step_post_massage() {
+	rm -f "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/var/service/ftpd/log/run" \
+	      "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/var/service/telnetd/log/run"
+}
+TERMUX_PKG_REVISION=2
