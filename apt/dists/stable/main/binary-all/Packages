@@ -6,10 +6,10 @@ Version: 1:2025.02.25
 Homepage: https://curl.se/docs/caextract.html
 Description: Common CA certificates
 Filename: pool/main/c/ca-certificates/ca-certificates_1:2025.02.25_all.deb
-Size: 127914
-MD5sum: 22f807a905de80321afdeac891dcfe51
-SHA1: 8ab17646526df0b9989829e7dbfabb56f24e5c2f
-SHA256: 6afecc526a7b826f0a5ad7e680f162615e77b78556489066751aa4c2ddef03f9
+Size: 127920
+MD5sum: 3b9f718d7f63130b9b1b2703785362d9
+SHA1: 76730c61c41a2d59abf5e8083628f0a63e5e5fb9
+SHA256: 3c1281550c08c8f58f918b17c9891d985e242e1d7922f9f087090f8e5a04bdc5
 
 Package: termux-licenses
 Architecture: all
@@ -20,10 +20,10 @@ Homepage: https://termux.dev
 Essential: yes
 Description: Contains LICENSE files for common licenses
 Filename: pool/main/t/termux-licenses/termux-licenses_1.1_all.deb
-Size: 54854
-MD5sum: cd25ff2bf0c091049af03ac4ff8066d1
-SHA1: 832e32bee779941fec74c99f0d4b2f9157f9543c
-SHA256: a62cb6b21fa00bc4561f2957f7d02e31b57354001bfdd5d6b8e70267d2ae7c17
+Size: 54898
+MD5sum: 5ddecbf36d257d679751dd9c725787e1
+SHA1: 9a76b674771d98a9364a5d42cea6600bd0417557
+SHA256: 8473f2b2e67fa7d47ef8f0d07c63ad6c64785d880192607cfd47fffde0ff0f67
 
 Package: termux-tools
 Architecture: all
@@ -38,7 +38,7 @@ Recommends: ed, dos2unix, inetutils, net-tools, patch, unzip, util-linux
 Suggests: termux-api
 Description: Basic system tools for Termux
 Filename: pool/main/t/termux-tools/termux-tools_0.78_all.deb
-Size: 6208
-MD5sum: ecbe6b65229a61927454c66d47263b36
-SHA1: 308866fd9db01da18df9ae56efa5029ee49239ae
-SHA256: d80986aed1ffce52d3e543ca35fcb5a91923802ab1a2c054977b021307594cc3
+Size: 6274
+MD5sum: e40fd32026e366af519d7bb47a823062
+SHA1: 859ced6de11c5a6d5a12a38a5dd4e33f9fff776a
+SHA256: 6e1070a6455b027a7bb8ce67419864c370aadbf2c2d4676b4c891a812cb0206d
