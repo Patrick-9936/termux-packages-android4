@@ -170,10 +170,22 @@ def main():
             for n in fn:
                 if '.so' in n and not os.path.islink(os.path.join(dp, n)):
                     libs_shipped.add(n)
+    # TermuxInstaller recreates symlinks from SYMLINKS.txt after extraction; count
+    # those lib names as shipped too (e.g. libreadline.so.8 -> libreadline.so.8.0).
+    symlinks_file = os.path.join(root, 'SYMLINKS.txt')
+    if os.path.exists(symlinks_file):
+        for line in open(symlinks_file, errors='replace'):
+            if '\u2190' not in line:
+                continue
+            target, linkpath = line.rstrip('\n').split('\u2190', 1)
+            rel = linkpath[2:] if linkpath.startswith('./') else linkpath
+            if rel.startswith('lib/') and '.so' in os.path.basename(rel):
+                libs_shipped.add(os.path.basename(rel))
+    # Include dynamic symbols exported by executables (e.g. bin/bash exports symbols
+    # used by its loadable builtins in lib/bash/*.so).
     for p in elfs:
-        if os.path.join(root, 'lib') in p:
-            defs, _, _ = elf_dynsyms(p)
-            exports_shipped |= defs
+        defs, _, _ = elf_dynsyms(p)
+        exports_shipped |= defs
     provided = sys_exports | exports_shipped
 
     report = []

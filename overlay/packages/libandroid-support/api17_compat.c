@@ -361,3 +361,42 @@ int posix_openpt(int flags)
 {
 	return open("/dev/ptmx", flags);
 }
+
+/* --- getentropy (API 28) --- */
+int compat_getentropy_export(void *buf, size_t len) __asm__("getentropy");
+int compat_getentropy_export(void *buf, size_t len)
+{
+	unsigned char *p = (unsigned char *)buf;
+	size_t got = 0;
+	int fd;
+	if (len > 256) {
+		errno = EIO;
+		return -1;
+	}
+	fd = open("/dev/urandom", O_RDONLY);
+	if (fd < 0)
+		return -1;
+	while (got < len) {
+		ssize_t n = read(fd, p + got, len - got);
+		if (n <= 0) {
+			if (n < 0 && errno == EINTR)
+				continue;
+			close(fd);
+			return -1;
+		}
+		got += (size_t)n;
+	}
+	close(fd);
+	return 0;
+}
+
+/* --- major / minor (glibc-compatible device number helpers; used by bash finfo builtin) --- */
+unsigned int major(dev_t dev)
+{
+	return (unsigned int)(((dev >> 8) & 0xfff) | ((unsigned long long)dev >> 32));
+}
+
+unsigned int minor(dev_t dev)
+{
+	return (unsigned int)((dev & 0xff) | ((dev >> 12) & ~0xffUL));
+}

@@ -205,6 +205,12 @@ def main():
         with open(os.path.join(prefix, 'var/lib/dpkg/status'), 'w') as fh:
             fh.write('\n'.join(status_entries))
 
+        # Drop termux-core/termux-exec installed-test payloads (ASan binaries etc);
+        # they are not needed at runtime and reference libasan symbols unavailable on API17.
+        tests_dir = os.path.join(prefix, 'libexec', 'installed-tests')
+        if os.path.isdir(tests_dir):
+            shutil.rmtree(tests_dir)
+
         # Ensure base directories exist.
         for d in [
             'etc/apt/apt.conf.d', 'etc/apt/preferences.d', 'etc/apt/sources.list.d',
