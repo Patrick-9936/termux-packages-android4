@@ -1,3 +1,5 @@
 
 # API-17 CI: ftp.pcre.org is dead; fetch same tarball from SourceForge.
 TERMUX_PKG_SRCURL=https://sourceforge.net/projects/pcre/files/pcre/${TERMUX_PKG_VERSION}/pcre-${TERMUX_PKG_VERSION}.tar.bz2/download
+# Only the C library is required (grep); skip pcrecpp C++ binding to keep bootstrap lean.
+TERMUX_PKG_EXTRA_CONFIGURE_ARGS="--disable-cpp --enable-jit --enable-utf8 --enable-unicode-properties"

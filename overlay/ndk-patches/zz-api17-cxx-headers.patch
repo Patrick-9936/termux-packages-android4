@@ -1,0 +1,173 @@
+--- a/usr/include/stdlib.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/stdlib.h	2026-12-23 20:31:32.699391746 +0500
+@@ -52,10 +52,9 @@
+ int atexit(void (*__fn)(void));
+ 
+ 
+-#if __ANDROID_API__ >= 21
+-int at_quick_exit(void (*__fn)(void)) __INTRODUCED_IN(21);
+-void quick_exit(int __status) __noreturn __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++/* API17 C++ compat: expose declarations; runtime shims in libandroid-support. */
++int at_quick_exit(void (*__fn)(void));
++void quick_exit(int __status) __noreturn;
+ 
+ 
+ char* getenv(const char* __name);
+@@ -256,10 +255,12 @@
+ void srandom(unsigned int __seed) __INTRODUCED_IN(21);
+ int grantpt(int __fd) __INTRODUCED_IN(21);
+ 
+-long long strtoll_l(const char* __s, char** __end_ptr, int __base, locale_t __l) __INTRODUCED_IN(21);
+-unsigned long long strtoull_l(const char* __s, char** __end_ptr, int __base, locale_t __l) __INTRODUCED_IN(21);
+-long double strtold_l(const char* __s, char** __end_ptr, locale_t __l) __INTRODUCED_IN(21);
+-#else
++#endif
++/* API17 C++ compat: libc++ headers need these declarations. */
++long long strtoll_l(const char* __s, char** __end_ptr, int __base, locale_t __l);
++unsigned long long strtoull_l(const char* __s, char** __end_ptr, int __base, locale_t __l);
++long double strtold_l(const char* __s, char** __end_ptr, locale_t __l);
++#if 0
+ // Implemented as static inlines before 21.
+ #endif
+ 
+--- a/usr/include/wchar.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/wchar.h	2026-12-23 20:31:32.699391746 +0500
+@@ -58,9 +58,7 @@
+ size_t mbrtowc(wchar_t* __buf, const char* __s, size_t __n, mbstate_t* __ps);
+ size_t mbsrtowcs(wchar_t* __dst, const char** __src, size_t __dst_n, mbstate_t* __ps);
+ 
+-#if __ANDROID_API__ >= 21
+-size_t mbsnrtowcs(wchar_t* __dst, const char** __src, size_t __src_n, size_t __dst_n, mbstate_t* __ps) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++size_t mbsnrtowcs(wchar_t* __dst, const char** __src, size_t __src_n, size_t __dst_n, mbstate_t* __ps);
+ 
+ wint_t putwc(wchar_t __wc, FILE* __fp);
+ wint_t putwchar(wchar_t __wc);
+@@ -69,21 +67,15 @@
+ wint_t ungetwc(wint_t __wc, FILE* __fp);
+ int vfwprintf(FILE* __fp, const wchar_t* __fmt, va_list __args);
+ 
+-#if __ANDROID_API__ >= 21
+-int vfwscanf(FILE* __fp, const wchar_t* __fmt, va_list __args) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int vfwscanf(FILE* __fp, const wchar_t* __fmt, va_list __args);
+ 
+ int vswprintf(wchar_t* __buf, size_t __n, const wchar_t* __fmt, va_list __args);
+ 
+-#if __ANDROID_API__ >= 21
+-int vswscanf(const wchar_t* __s, const wchar_t* __fmt, va_list __args) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int vswscanf(const wchar_t* __s, const wchar_t* __fmt, va_list __args);
+ 
+ int vwprintf(const wchar_t* __fmt, va_list __args);
+ 
+-#if __ANDROID_API__ >= 21
+-int vwscanf(const wchar_t* __fmt, va_list __args) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int vwscanf(const wchar_t* __fmt, va_list __args);
+ 
+ wchar_t* wcpcpy(wchar_t* __dst, const wchar_t* __src);
+ wchar_t* wcpncpy(wchar_t* __dst, const wchar_t* __src, size_t __n);
+@@ -117,9 +109,7 @@
+ int wcsncmp(const wchar_t* __lhs, const wchar_t* __rhs, size_t __n);
+ wchar_t* wcsncpy(wchar_t* __dst, const wchar_t* __src, size_t __n);
+ 
+-#if __ANDROID_API__ >= 21
+-size_t wcsnrtombs(char* __dst, const wchar_t** __src, size_t __src_n, size_t __dst_n, mbstate_t* __ps) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++size_t wcsnrtombs(char* __dst, const wchar_t** __src, size_t __src_n, size_t __dst_n, mbstate_t* __ps);
+ 
+ wchar_t* wcspbrk(const wchar_t* __s, const wchar_t* __accept);
+ wchar_t* wcsrchr(const wchar_t* __s, wchar_t __wc);
+@@ -133,9 +123,7 @@
+ #endif /* __ANDROID_API__ >= 28 */
+ 
+ 
+-#if __ANDROID_API__ >= 21
+-float wcstof(const wchar_t* __s, wchar_t** __end_ptr) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++float wcstof(const wchar_t* __s, wchar_t** __end_ptr);
+ 
+ 
+ #if __ANDROID_API__ >= 28
+@@ -150,9 +138,7 @@
+ #endif /* __ANDROID_API__ >= 28 */
+ 
+ 
+-#if __ANDROID_API__ >= 21
+-long long wcstoll(const wchar_t* __s, wchar_t** __end_ptr, int __base) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++long long wcstoll(const wchar_t* __s, wchar_t** __end_ptr, int __base);
+ 
+ long double wcstold(const wchar_t* __s, wchar_t** __end_ptr) __RENAME_LDBL(wcstod, 3, 21);
+ unsigned long wcstoul(const wchar_t* __s, wchar_t** __end_ptr, int __base);
+@@ -162,9 +148,7 @@
+ #endif /* __ANDROID_API__ >= 28 */
+ 
+ 
+-#if __ANDROID_API__ >= 21
+-unsigned long long wcstoull(const wchar_t* __s, wchar_t** __end_ptr, int __base) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++unsigned long long wcstoull(const wchar_t* __s, wchar_t** __end_ptr, int __base);
+ 
+ int wcswidth(const wchar_t* __s, size_t __n);
+ size_t wcsxfrm(wchar_t* __dst, const wchar_t* __src, size_t __n);
+--- a/usr/include/bits/wctype.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/bits/wctype.h	2026-12-23 20:31:32.699391746 +0500
+@@ -40,9 +40,7 @@
+ int iswalnum(wint_t __wc);
+ int iswalpha(wint_t __wc);
+ 
+-#if __ANDROID_API__ >= 21
+-int iswblank(wint_t __wc) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int iswblank(wint_t __wc);
+ 
+ int iswcntrl(wint_t __wc);
+ int iswdigit(wint_t __wc);
+--- a/usr/include/locale.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/locale.h	2026-12-23 20:31:32.703391746 +0500
+@@ -96,20 +96,16 @@
+   char int_n_sign_posn;
+ };
+ 
+-struct lconv* localeconv(void) __INTRODUCED_IN(21) __VERSIONER_NO_GUARD;
++struct lconv* localeconv(void);
+ 
+ 
+-#if __ANDROID_API__ >= 21
+-locale_t duplocale(locale_t __l) __INTRODUCED_IN(21);
+-void freelocale(locale_t __l) __INTRODUCED_IN(21);
+-locale_t newlocale(int __category_mask, const char* __locale_name, locale_t __base) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++locale_t duplocale(locale_t __l);
++void freelocale(locale_t __l);
++locale_t newlocale(int __category_mask, const char* __locale_name, locale_t __base);
+ 
+ char* setlocale(int __category, const char* __locale_name);
+ 
+-#if __ANDROID_API__ >= 21
+-locale_t uselocale(locale_t __l) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++locale_t uselocale(locale_t __l);
+ 
+ 
+ #define LC_GLOBAL_LOCALE __BIONIC_CAST(reinterpret_cast, locale_t, -1L)
+--- a/usr/include/math.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/math.h	2026-12-23 20:31:32.703391746 +0500
+@@ -164,11 +164,9 @@
+ long double log1pl(long double __x) __RENAME_LDBL(log1p, 3, 21);
+ 
+ 
+-#if __ANDROID_API__ >= 18
+-double log2(double __x) __INTRODUCED_IN(18);
+-float log2f(float __x) __INTRODUCED_IN(18);
+-long double log2l(long double __x) __RENAME_LDBL(log2, 18, 18);
+-#endif /* __ANDROID_API__ >= 18 */
++double log2(double __x);
++float log2f(float __x);
++long double log2l(long double __x);
+ 
+ 
+ double logb(double __x);

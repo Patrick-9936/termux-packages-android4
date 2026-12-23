@@ -15,6 +15,8 @@
 #include <wchar.h>
 #include <locale.h>
 #include <limits.h>
+#include <wctype.h>
+#include <math.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <fcntl.h>
@@ -222,4 +224,83 @@ unsigned long compat_getauxval_export(unsigned long type)
 		return hwcap2;
 	errno = ENOENT;
 	return 0;
+}
+
+/* --- C++/libc++ API17 runtime shims (declarations exposed by ndk-patches/zz-api17-cxx-headers.patch) --- */
+extern int __cxa_atexit(void (*func)(void *), void *arg, void *dso_handle);
+
+int __cxa_thread_atexit_impl(void (*dtor)(void *), void *obj, void *dso_symbol)
+{
+	return __cxa_atexit(dtor, obj, dso_symbol);
+}
+
+static void (*quick_exit_funcs[32])(void);
+static int quick_exit_count;
+
+int at_quick_exit(void (*fn)(void))
+{
+	if (quick_exit_count >= 32 || fn == NULL)
+		return -1;
+	quick_exit_funcs[quick_exit_count++] = fn;
+	return 0;
+}
+
+void quick_exit(int status)
+{
+	while (quick_exit_count > 0)
+		quick_exit_funcs[--quick_exit_count]();
+	_exit(status);
+}
+
+int iswblank(wint_t wc)
+{
+	return wc == (wint_t)' ' || wc == (wint_t)'\t';
+}
+
+float wcstof(const wchar_t *s, wchar_t **end)
+{
+	return (float)wcstod(s, end);
+}
+
+long long wcstoll(const wchar_t *s, wchar_t **end, int base)
+{
+	return (long long)wcstol(s, end, base);
+}
+
+unsigned long long wcstoull(const wchar_t *s, wchar_t **end, int base)
+{
+	return (unsigned long long)wcstoul(s, end, base);
+}
+
+long long strtoll_l(const char *s, char **end, int base, locale_t loc)
+{
+	(void)loc;
+	return strtoll(s, end, base);
+}
+
+unsigned long long strtoull_l(const char *s, char **end, int base, locale_t loc)
+{
+	(void)loc;
+	return strtoull(s, end, base);
+}
+
+long double strtold_l(const char *s, char **end, locale_t loc)
+{
+	(void)loc;
+	return (long double)strtod(s, end);
+}
+
+double log2(double x)
+{
+	return log(x) / 0.693147180559945309417232121458176568;
+}
+
+float log2f(float x)
+{
+	return logf(x) / 0.693147180559945309417232121458176568f;
+}
+
+long double log2l(long double x)
+{
+	return (long double)(log((double)x) / 0.693147180559945309417232121458176568);
 }
