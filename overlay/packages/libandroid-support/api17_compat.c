@@ -21,6 +21,7 @@
 #include <sys/types.h>
 #include <fcntl.h>
 #include <sys/syscall.h>
+#include <mntent.h>
 
 /* --- mbtowc / wctomb (bionic/OpenBSD, API 21) --- */
 int mbtowc(wchar_t *pwc, const char *s, size_t n)
@@ -399,4 +400,86 @@ unsigned int major(dev_t dev)
 unsigned int minor(dev_t dev)
 {
 	return (unsigned int)((dev & 0xff) | ((dev >> 12) & ~0xffUL));
+}
+
+/* --- posix_fallocate (API 21; used by busybox fallocate) --- */
+int compat_posix_fallocate_export(int fd, off_t offset, off_t len) __asm__("posix_fallocate");
+int compat_posix_fallocate_export(int fd, off_t offset, off_t len)
+{
+	off_t cur;
+	off_t end;
+	if (fd < 0 || offset < 0 || len <= 0)
+		return EINVAL;
+	end = offset + len;
+	if (end < offset)
+		return EFBIG;
+	cur = lseek(fd, 0, SEEK_END);
+	if (cur < 0)
+		return errno;
+	if (cur < end) {
+		if (ftruncate(fd, end) != 0)
+			return errno;
+	}
+	return 0;
+}
+
+/* --- mntent API (API 21; used by busybox mount/umount) --- */
+FILE *compat_setmntent_export(const char *filename, const char *type) __asm__("setmntent");
+FILE *compat_setmntent_export(const char *filename, const char *type)
+{
+	return fopen(filename, type);
+}
+
+int compat_endmntent_export(FILE *fp) __asm__("endmntent");
+int compat_endmntent_export(FILE *fp)
+{
+	if (fp == NULL)
+		return 0;
+	return fclose(fp) == 0 ? 1 : 0;
+}
+
+struct mntent *compat_getmntent_r_export(FILE *fp, struct mntent *mnt, char *buf, int size)
+    __asm__("getmntent_r");
+struct mntent *compat_getmntent_r_export(FILE *fp, struct mntent *mnt, char *buf, int size)
+{
+	char *p;
+	char *fields[4];
+	int n = 0;
+	if (fp == NULL || mnt == NULL || buf == NULL || size <= 0)
+		return NULL;
+	if (fgets(buf, size, fp) == NULL)
+		return NULL;
+	p = buf;
+	while (*p == ' ' || *p == '\t')
+		p++;
+	fields[n++] = p;
+	while (*p && n < 4) {
+		if (*p == ' ' || *p == '\t') {
+			*p++ = '\0';
+			while (*p == ' ' || *p == '\t')
+				p++;
+			if (*p)
+				fields[n++] = p;
+		} else {
+			p++;
+		}
+	}
+	if (*p)
+		*p = '\0';
+	if (n < 4)
+		return NULL;
+	mnt->mnt_fsname = fields[0];
+	mnt->mnt_dir = fields[1];
+	mnt->mnt_type = fields[2];
+	mnt->mnt_opts = fields[3];
+	mnt->mnt_freq = 0;
+	mnt->mnt_passno = 0;
+	return mnt;
+}
+
+/* --- setns (API 21; used by busybox nsenter) --- */
+int compat_setns_export(int fd, int nstype) __asm__("setns");
+int compat_setns_export(int fd, int nstype)
+{
+	return syscall(__NR_setns, fd, nstype);
 }

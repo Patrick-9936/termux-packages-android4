@@ -4,3 +4,18 @@
 termux_step_pre_configure() {
 	LDFLAGS="${LDFLAGS//-landroid-support/}"
 }
+
+# Override original configure to add libandroid-support only to the final link
+# (via CONFIG_EXTRA_LDLIBS -> -landroid-support), never to ld -r partial links.
+termux_step_configure() {
+	CFLAGS+=" -Wno-ignored-optimization-argument -Wno-unused-command-line-argument"
+	sed -e "s|@TERMUX_PREFIX@|$TERMUX_PREFIX|g" \
+		-e "s|@TERMUX_SYSROOT@|$TERMUX_STANDALONE_TOOLCHAIN/sysroot|g" \
+		-e "s|@TERMUX_HOST_PLATFORM@|${TERMUX_HOST_PLATFORM}|g" \
+		-e "s|@TERMUX_CFLAGS@|$CFLAGS|g" \
+		-e "s|@TERMUX_LDFLAGS@|$LDFLAGS|g" \
+		-e "s|@TERMUX_LDLIBS@|log android-support|g" \
+		$TERMUX_PKG_BUILDER_DIR/busybox.config > .config
+	unset CFLAGS LDFLAGS
+	make oldconfig
+}
