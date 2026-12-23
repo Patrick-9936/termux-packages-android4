@@ -1,0 +1,6 @@
+
+# API-17: busybox uses ld -r for built-in.o partial links which cannot take
+# dynamic libraries (-landroid-support). Strip it; busybox has its own libc shims/patches.
+termux_step_pre_configure() {
+	LDFLAGS="${LDFLAGS//-landroid-support/}"
+}
