@@ -45,6 +45,31 @@ jobs:
             -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" \
             -w /home/builder/termux-packages \
             termux/package-builder:legacy bash /ci/build-inner.sh
+      - name: Build APT repo, bootstrap zip and libtermux-bootstrap.so
+        if: success()
+        run: |
+          mkdir -p out
+          python3 scripts/make_apt_repo.py --deb-dir out/debs --out out/apt
+          python3 scripts/make_bootstrap.py --deb-dir out/debs --out-zip out/bootstrap-arm-api17.zip --roots apt,bash,dash,termux-tools,ca-certificates
+          (cd out && sha256sum bootstrap-arm-api17.zip > bootstrap-arm-api17.zip.sha256)
+          docker run --rm -v "$PWD/out:/out" -v "$PWD/ci:/ci:ro" termux/package-builder:legacy bash /ci/make_bootstrap_so.sh
+          (cd out && sha256sum libtermux-bootstrap.so > libtermux-bootstrap.so.sha256)
+          tar czf out/apt-repo.tar.gz -C out apt
+          python3 scripts/audit_bootstrap.py out/bootstrap-arm-api17.zip --api-exports api-exports/17 --report out/audit.txt || true
+          ls -la out
+      - name: Upload bootstrap artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootstrap-api17-${{ github.run_id }}
+          path: |
+            out/bootstrap-arm-api17.zip
+            out/bootstrap-arm-api17.zip.sha256
+            out/libtermux-bootstrap.so
+            out/libtermux-bootstrap.so.sha256
+            out/apt-repo.tar.gz
+            out/audit.txt
+          if-no-files-found: warn
       - name: Save build cache
         if: always()
         uses: actions/cache/save@v4
