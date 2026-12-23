@@ -43,6 +43,13 @@ if [ "$TERMUX_PKG_API_LEVEL" -lt 21 ]; then
   sed -i 's/for HOST_PLAT in aarch64-linux-android armv7a-linux-androideabi i686-linux-android x86_64-linux-android; do/for HOST_PLAT in armv7a-linux-androideabi; do/' scripts/build/termux_step_setup_toolchain.sh
 fi
 
+# API-17: link libandroid-support (which exports API17-21 libc shims) into every
+# cross-compiled package, not only those that declare it in TERMUX_PKG_DEPENDS.
+if [ -f scripts/build/termux_step_setup_toolchain.sh ]; then
+  perl -0pi -e 's/if \[ "\$TERMUX_PKG_DEPENDS" != "\$\{TERMUX_PKG_DEPENDS\/libandroid-support\/\}" \]; then/if [ "\$TERMUX_PKG_NAME" != "libandroid-support" ]; then/' scripts/build/termux_step_setup_toolchain.sh
+  grep -n 'landroid-support' scripts/build/termux_step_setup_toolchain.sh | head -5
+fi
+
 # Force requested API level everywhere in the build system.
 grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xargs -r sed -i -E 's/^TERMUX_PKG_API_LEVEL=.*/TERMUX_PKG_API_LEVEL='"$TERMUX_PKG_API_LEVEL"'/'
 sed -i -E 's/TERMUX_PKG_API_LEVEL:="21"/TERMUX_PKG_API_LEVEL:="'"$TERMUX_PKG_API_LEVEL"'"/' scripts/build/termux_step_setup_variables.sh

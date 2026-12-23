@@ -1,3 +1,5 @@
 
 # API-17 CI: fossies.org returns 404 for old procps tarballs; fetch same tarball from SourceForge.
 TERMUX_PKG_SRCURL=https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-${TERMUX_PKG_VERSION}.tar.xz
+# API-17: link libandroid-support for getline/getdelim runtime shims.
+TERMUX_PKG_DEPENDS="libandroid-support, ncurses"
