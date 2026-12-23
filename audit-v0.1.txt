@@ -1,0 +1,37 @@
+=== Termux bootstrap API 17 (Android 4.2.2, armv7) static audit ===
+root: /tmp/bootstrap-audit-0ohhoyge
+ELF files: 128   total files: 1612   shipped shared libs: 68
+
+--- .note.android.ident API levels ---
+  API 16: 1 ELF file(s)
+  API 17: 127 ELF file(s)
+
+--- undefined strong (GLOBAL) symbols not resolvable on API 17 ---
+  NONE - all strong undefined symbols resolve against API-17 system libs or shipped libs.
+
+--- undefined weak symbols not resolvable on API 17 (informational) ---
+  __cxa_type_match  <- bin/bash, bin/bzip2, bin/cmp, bin/coreutils, bin/curl, bin/dash (+39 more)
+  __libc_current_sigrtmax  <- bin/bash, bin/coreutils
+  __libc_current_sigrtmin  <- bin/bash, bin/coreutils, lib/libprocps.so
+
+--- SYMLINKS.txt ---
+  entries: 1028, malformed: 0
+
+--- required bootstrap executables ---
+  bin/bash                     present
+  bin/sh                       MISSING (via SYMLINKS.txt or file)
+  bin/dash                     present
+  bin/coreutils                present
+  bin/apt                      present
+  bin/dpkg                     present
+  bin/login                    present
+  bin/pkg                      present
+  bin/env                      MISSING (via SYMLINKS.txt or file)
+  bin/sed                      present
+  bin/tar                      present
+  bin/gzip                     present
+  lib/libandroid-support.so    present
+
+--- warnings (0) ---
+
+=== RESULT: PASS ===
