@@ -195,3 +195,68 @@
  
  
  int nice(int __incr);
+--- a/usr/include/stdio.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/stdio.h	2026-12-23 21:24:05.029799391 +0500
+@@ -119,10 +119,8 @@
+ int getc(FILE* __fp);
+ int getchar(void);
+ 
+-#if __ANDROID_API__ >= 18
+-ssize_t getdelim(char** __line_ptr, size_t* __line_length_ptr, int __delimiter, FILE* __fp) __INTRODUCED_IN(18);
+-ssize_t getline(char** __line_ptr, size_t* __line_length_ptr, FILE* __fp) __INTRODUCED_IN(18);
+-#endif /* __ANDROID_API__ >= 18 */
++ssize_t getdelim(char** __line_ptr, size_t* __line_length_ptr, int __delimiter, FILE* __fp);
++ssize_t getline(char** __line_ptr, size_t* __line_length_ptr, FILE* __fp);
+ 
+ 
+ void perror(const char* __msg);
+--- a/usr/include/string.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/string.h	2026-12-23 21:24:05.033799391 +0500
+@@ -101,9 +101,7 @@
+ 
+ int strcmp(const char* __lhs, const char* __rhs) __attribute_pure__;
+ 
+-#if __ANDROID_API__ >= 21
+-char* stpcpy(char* __dst, const char* __src) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++char* stpcpy(char* __dst, const char* __src);
+ 
+ char* strcpy(char* __dst, const char* __src);
+ char* strcat(char* __dst, const char* __src);
+@@ -136,9 +134,7 @@
+ char* strndup(const char* __s, size_t __n);
+ int strncmp(const char* __lhs, const char* __rhs, size_t __n) __attribute_pure__;
+ 
+-#if __ANDROID_API__ >= 21
+-char* stpncpy(char* __dst, const char* __src, size_t __n) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++char* stpncpy(char* __dst, const char* __src, size_t __n);
+ 
+ char* strncpy(char* __dst, const char* __src, size_t __n);
+ 
+--- a/usr/include/sys/stat.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/sys/stat.h	2026-12-23 21:24:05.033799391 +0500
+@@ -186,9 +186,7 @@
+ int fchmodat(int __dir_fd, const char* __path, mode_t __mode, int __flags);
+ int mkdirat(int __dir_fd, const char* __path, mode_t __mode);
+ 
+-#if __ANDROID_API__ >= 21
+-int mknodat(int __dir_fd, const char* __path, mode_t __mode, dev_t __dev) __INTRODUCED_IN(21);
+-#endif /* __ANDROID_API__ >= 21 */
++int mknodat(int __dir_fd, const char* __path, mode_t __mode, dev_t __dev);
+ 
+ 
+ #define UTIME_NOW  ((1L << 30) - 1L)
+--- a/usr/include/sys/auxv.h	2019-05-22 18:49:28.000000000 +0600
++++ b/usr/include/sys/auxv.h	2026-12-23 21:24:05.037799391 +0500
+@@ -49,9 +49,7 @@
+  * Available since API level 18.
+  */
+ 
+-#if __ANDROID_API__ >= 18
+-unsigned long int getauxval(unsigned long int __type) __INTRODUCED_IN(18);
+-#endif /* __ANDROID_API__ >= 18 */
++unsigned long int getauxval(unsigned long int __type);
+ 
+ 
+ __END_DECLS
