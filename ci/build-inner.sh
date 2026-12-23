@@ -1,12 +1,13 @@
 #!/bin/bash
 # Runs INSIDE termux/package-builder:legacy container with termux-packages mounted at $PWD.
-set -euo pipefail
+set -eu
 : "${TERMUX_PKG_API_LEVEL:=17}"
 : "${PKGS:?PKGS not set}"
 export TERMUX_PKG_API_LEVEL
 export TERMUX_ARCH=arm
 echo "[*] API level: $TERMUX_PKG_API_LEVEL  NDK: ${NDK:-<unset>}"
-ls "${NDK:-/home/builder/lib/android-ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "android${TERMUX_PKG_API_LEVEL}-clang$" | head -5 || true
+echo "HOME=$HOME NDK=${NDK:-<unset>} ANDROID_HOME=${ANDROID_HOME:-<unset>}"
+ls "${NDK:-/home/builder/lib/android-ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "android${TERMUX_PKG_API_LEVEL}-clang" | sort -u | head -12 || true
 
 # Force requested API level everywhere in the build system.
 grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xargs -r sed -i -E 's/^TERMUX_PKG_API_LEVEL=.*/TERMUX_PKG_API_LEVEL='"$TERMUX_PKG_API_LEVEL"'/'
