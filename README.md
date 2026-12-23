@@ -2,7 +2,33 @@
 
 API-17 rebuild of the Termux bootstrap and a usable APT path for Android 4.2.2 (Samsung SM-T110, armv7, Dalvik).
 
-## Published artifacts (v0.3 — current)
+## Published artifacts (v0.5 — current)
+
+GitHub Release: https://github.com/Patrick-9936/termux-packages-android4/releases/tag/bootstrap-api17-v0.5
+
+| Asset | Size | SHA-256 |
+|---|---:|---|
+| `bootstrap-arm-api17.zip` | 16,971,189 | `d92b1b9115618389298557c24fdeec9e3ecfcca089786624ad1c134c7e6890a4` |
+| `libtermux-bootstrap.so` | 16,975,380 | `a4294fdb87b51d05c27ef81542082df080b707d0641fe2466702572ec1cd8d3e` |
+| `apt-repo.tar.gz` | 16,223,333 | `3e1b85f44c53fa8df51c0d41e360ad89d221142d1751ecfbf29709fae8b7c02c` |
+| `audit.txt` | 2,118 | `6c8abd96e5f7b1bc83f02e6b2777f7c4b3909d8b4eda8cf3bc58059b2904827d` |
+| `neon-audit.txt` | 274 | `896ace9bcac7657639bb4d004103d1161fde35880eae068ef3fea08a3e30ba51` |
+| `smoke-report.txt` | 398 | `4d89ba9cceea1d0fc98a98ab9ed80c16e939d19e2b22df896d1bd16cc722f776` |
+
+- Green CI run (build coreutils rev6, APT repo, bootstrap, no-NEON audit, smoke): https://github.com/Patrick-9936/termux-packages-android4/actions/runs/51460584019
+- API17 emulator verification (clean v0.5 bootstrap, manual staging): https://github.com/Patrick-9936/termux-android4-test/actions/runs/51462549470 — all coreutils `sleep 0.1`, `sleep 1`, `timeout 1 true`, `timeout 1` (124) and preload variants pass; `seq 0.1 0.1 0.3`, `printf %.2f`, `date`, `stat`, `kill -0`, `pwd`, `realpath`, `nproc`, `mktemp`, `stdbuf` pass.
+- APT repository updated on gh-pages with `coreutils_8.31-6_arm.deb`; Packages/Release hashes verified remotely.
+- Bootstrap: **41 packages**, **65 pool debs** (62 arm + 3 all), **134 ELFs** (all RUNPATH, DT_HASH), **326 symlinks**, 0 NEON in mapping-aware audit (446 ELFs scanned incl. debs). `coreutils` 8.31-6 included.
+
+### v0.5 root cause / fix: coreutils `sleep`/`timeout` SIGSEGV (exit 139)
+
+- NDK r20 API17 `<stdlib.h>` aliases `strtold` to the libc `strtod` symbol via `__RENAME_LDBL(strtod, 3, 21)`; API17 libc has no separate `strtold`.
+- Coreutils cross-configure sets `HAVE_STRTOLD=0` and guesses `strtod` is non-C99 (`REPLACE_STRTOD=1`). Gnulib then compiles `lib/strtold.c`, whose `strtold` definition is symbol-renamed to `strtod` and whose body calls `rpl_strtod` (macro-renamed `strtod`). This emits a local `strtod` trampoline to `rpl_strtod`; inside `rpl_strtod` the underlying libc `strtod()` call binds to that local trampoline instead of libc, causing infinite recursion -> stack overflow -> SIGSEGV.
+- Affected every caller of `cl_strtod`/`rpl_strtod`: `sleep`, `timeout`, `tail -s`, `seq`, `sort -g`, `printf` floats, etc.
+- Fix: `overlay/packages/coreutils/build.sh.append` sets `ac_cv_func_strtold=yes` and `gl_cv_func_strtold_works=yes` (bionic header maps `strtold` to `strtod`), preventing gnulib's colliding `lib/strtold.c`; `rpl_strtod` stays enabled and resolves `strtod` as `UND` from libc. Bumped `TERMUX_PKG_REVISION=6`. Added static regression guard in `scripts/smoke_test_bootstrap.py` (no local `strtod`/`strtold` wrapper; `rpl_strtod` must import libc `strtod`) and applet checks in `docs/device-smoke-test.sh`.
+
+## Published artifacts (v0.3 — previous)
+
 
 GitHub Release: https://github.com/Patrick-9936/termux-packages-android4/releases/tag/bootstrap-api17-v0.3
 

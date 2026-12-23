@@ -1,4 +1,20 @@
-# INTEGRATION — Termux 0.118.3 on Android 4.2.2 (API 17), armv7 — v0.3
+# INTEGRATION — Termux 0.118.3 on Android 4.2.2 (API 17), armv7 — v0.5
+
+## 0. v0.5 release (current)
+
+- Release: https://github.com/Patrick-9936/termux-packages-android4/releases/tag/bootstrap-api17-v0.5
+- `bootstrap-arm-api17.zip`: 16,971,189 bytes, sha256 `d92b1b9115618389298557c24fdeec9e3ecfcca089786624ad1c134c7e6890a4`
+- `libtermux-bootstrap.so`: 16,975,380 bytes, sha256 `a4294fdb87b51d05c27ef81542082df080b707d0641fe2466702572ec1cd8d3e`
+- `apt-repo.tar.gz`: 16,223,333 bytes, sha256 `3e1b85f44c53fa8df51c0d41e360ad89d221142d1751ecfbf29709fae8b7c02c`
+- `audit.txt`: 2,118 bytes, sha256 `6c8abd96e5f7b1bc83f02e6b2777f7c4b3909d8b4eda8cf3bc58059b2904827d`
+- `neon-audit.txt`: 274 bytes, sha256 `896ace9bcac7657639bb4d004103d1161fde35880eae068ef3fea08a3e30ba51`
+- `smoke-report.txt`: 398 bytes, sha256 `4d89ba9cceea1d0fc98a98ab9ed80c16e939d19e2b22df896d1bd16cc722f776`
+- Green CI: https://github.com/Patrick-9936/termux-packages-android4/actions/runs/51460584019
+- API17 emulator verification (clean v0.5 bootstrap): https://github.com/Patrick-9936/termux-android4-test/actions/runs/51462549470
+- Contents: 41 packages / 65 pool debs (62 arm + 3 all); 134 bootstrap ELFs all with `DT_RUNPATH=/data/data/com.termux/files/usr/lib`, `DT_HASH`; 326 SYMLINKS; 0 real NEON (mapping-aware Capstone audit across 446 ELFs); `coreutils` 8.31-6 with the `strtod`/`strtold` recursion fix.
+- APT repo gh-pages updated with `coreutils_8.31-6_arm.deb` (`Packages`, `Packages.gz`, `Release`); old 8.31-5 removed.
+- v0.5 changes only coreutils 8.31-5 -> 8.31-6 (plus APT repo metadata and bootstrap rebuild); second-stage, login `LD_LIBRARY_PATH`, RUNPATH, DT_HASH and no-NEON guarantees from v0.4/v0.3 retained.
+
 
 ## 1. Embed the bootstrap into the app APK
 
