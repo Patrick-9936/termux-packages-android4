@@ -1,0 +1,3 @@
+
+# API-17 bootstrap: gpgv (from gnupg) is not built; our repo is consumed with [trusted=yes]/signed-by optional.
+TERMUX_PKG_DEPENDS="coreutils, dpkg, findutils, grep, libc++, libcurl, liblzma, sed, termux-licenses, zlib"

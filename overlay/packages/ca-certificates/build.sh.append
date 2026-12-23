@@ -1,0 +1,7 @@
+
+# API-17 bootstrap: only install cert.pem; skip the Java keystore part (openjdk/keyutil) not needed on API 17.
+termux_step_make_install() {
+	mkdir -p "$TERMUX_PREFIX/etc/tls"
+	termux_download "$TERMUX_PKG_SRCURL" "$TERMUX_PREFIX/etc/tls/cert.pem" "$TERMUX_PKG_SHA256"
+	touch "$TERMUX_PREFIX/etc/tls/cert.pem"
+}
