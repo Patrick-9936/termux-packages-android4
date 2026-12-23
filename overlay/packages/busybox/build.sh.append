@@ -28,8 +28,6 @@ termux_step_post_massage() {
 	rm -f "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/var/service/ftpd/log/run" \
 	      "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX/var/service/telnetd/log/run"
 }
-TERMUX_PKG_REVISION=3
-
 # Keep mapping symbols in busybox binary for mapping-aware NEON audit (makefile supports SKIP_STRIP=y).
 TERMUX_PKG_EXTRA_MAKE_ARGS="SKIP_STRIP=y"
 TERMUX_PKG_REVISION=3

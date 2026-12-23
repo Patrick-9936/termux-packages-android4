@@ -96,7 +96,6 @@ s = open(p).read()
 if 'TERMUX_PKG_NO_STRIP=false' in s:
     s = s.replace('TERMUX_PKG_NO_STRIP=false', 'TERMUX_PKG_NO_STRIP=true', 1)
     open(p, 'w').write(s)
-PY
 
 p = 'scripts/build/termux_step_start_build.sh'
 s = open(p).read()
