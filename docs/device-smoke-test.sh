@@ -38,6 +38,20 @@ section "Core bootstrap binaries"
 run_check "bash --version" "$PREFIX/bin/bash" --version
 run_check "dash -c echo" "$PREFIX/bin/dash" -c 'echo dash-ok'
 run_check "coreutils ls" "$PREFIX/bin/coreutils" --version
+run_check "coreutils sleep 0.1" "$PREFIX/bin/sleep" 0.1
+run_check "coreutils sleep 1" "$PREFIX/bin/sleep" 1
+run_check "coreutils timeout 1 true" "$PREFIX/bin/timeout" 1 "$PREFIX/bin/true"
+run_check "coreutils timeout 1 sleep 5" sh -c "$PREFIX/bin/timeout 1 $PREFIX/bin/sleep 5; rc=\$?; echo timeout-rc=\$rc; [ \"\$rc\" -eq 124 ]"
+run_check "coreutils seq 0.1 0.1 0.3" sh -c "$PREFIX/bin/seq 0.1 0.1 0.3 | tr '\\n' ' ' | grep -q '0.1 0.2 0.3'"
+run_check "coreutils tail -s 0.1" sh -c "printf 'x\\n' | $PREFIX/bin/tail -s 0.1 -n 1 >/dev/null"
+run_check "coreutils sort -g" sh -c "printf '2\\n1.5\\n' | $PREFIX/bin/sort -g | tr '\\n' ' ' | grep -q '1.5 2 '"
+run_check "coreutils date" "$PREFIX/bin/date" +%Y
+run_check "coreutils stat" "$PREFIX/bin/stat" -c %s "$PREFIX/bin/bash"
+run_check "coreutils kill -0" "$PREFIX/bin/kill" -0 $$
+run_check "coreutils pwd" "$PREFIX/bin/pwd"
+run_check "coreutils realpath" "$PREFIX/bin/realpath" "$PREFIX/bin/bash"
+run_check "coreutils nproc" "$PREFIX/bin/nproc"
+run_check "coreutils mktemp" sh -c "f=\$($PREFIX/bin/mktemp $PREFIX/tmp/devsmoke.XXXXXX) && [ -f \"\$f\" ] && rm -f \"\$f\""
 run_check "apt --version" "$PREFIX/bin/apt" --version
 run_check "dpkg --version" "$PREFIX/bin/dpkg" --version
 run_check "pkg help" "$PREFIX/bin/pkg" help

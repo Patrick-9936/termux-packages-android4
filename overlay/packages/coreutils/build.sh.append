@@ -1,0 +1,17 @@
+# API-17 fix for coreutils 8.31 / gnulib strtod+strtold collision:
+# NDK r20 API17 <stdlib.h> aliases strtold to the libc strtod symbol via
+# __RENAME_LDBL(strtod, 3, 21), and API17 libc has no separate strtold export.
+# Cross-configure otherwise sets HAVE_STRTOLD=0, making gnulib compile
+# lib/strtold.c, whose strtold definition is symbol-renamed to `strtod` and
+# whose body calls gnulib's rpl_strtod (because cross guess for C99 strtod is
+# "no"). That creates a local `strtod` trampoline -> rpl_strtod -> strtod
+# infinite recursion (SIGSEGV / stack overflow) in every caller of cl_strtod:
+# sleep, timeout, tail -s, seq, sort -g, printf %f, etc.
+# Tell configure that strtold and strtod are usable; bionic's header already
+# maps strtold to strtod for API < 21.
+export ac_cv_func_strtold=yes
+export gl_cv_func_strtod_works=yes
+export gl_cv_func_strtold_works=yes
+
+# API-17 revision bump so cached builds rebuild coreutils with the fix.
+TERMUX_PKG_REVISION=6
