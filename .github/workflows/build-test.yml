@@ -49,6 +49,8 @@ jobs:
         if: success()
         run: |
           mkdir -p out
+          rm -f out/debs/ca-certificates-java*.deb
+          python3 scripts/prune_debs.py out/debs
           python3 scripts/make_apt_repo.py --deb-dir out/debs --out out/apt
           python3 scripts/make_bootstrap.py --deb-dir out/debs --out-zip out/bootstrap-arm-api17.zip --roots apt,bash,dash,termux-tools,ca-certificates
           (cd out && sha256sum bootstrap-arm-api17.zip > bootstrap-arm-api17.zip.sha256)
