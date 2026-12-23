@@ -252,11 +252,6 @@ void quick_exit(int status)
 	_exit(status);
 }
 
-int iswblank(wint_t wc)
-{
-	return wc == (wint_t)' ' || wc == (wint_t)'\t';
-}
-
 float wcstof(const wchar_t *s, wchar_t **end)
 {
 	return (float)wcstod(s, end);
