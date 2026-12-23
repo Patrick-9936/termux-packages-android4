@@ -1,0 +1,9 @@
+=== Termux API17 bootstrap smoke test ===
+[*] zip: out/bootstrap-arm-api17.zip (14088126 bytes)
+    sha256: 1c921e62310995709c068eddc3ae5d8cafa0d76a0a6d57564a51db8eccdac7b5
+[*] zip entries: 1879
+    libtermux-bootstrap.so: 14091796 bytes, sha256 7e2047c783d4906f00d6a104adfe0fc55e61caf22bbdea71a9de0af70e5a219d
+[*] Packages[arm]: 62 stanzas
+[*] Packages[all]: 3 stanzas
+
+=== SMOKE RESULT: PASS ===

@@ -1,0 +1,51 @@
+=== Termux bootstrap API 17 (Android 4.2.2, armv7) static audit ===
+root: /tmp/bootstrap-audit-8mtn9cy6
+ELF files: 134   total files: 1697   shipped shared libs: 68
+
+--- .note.android.ident API levels ---
+  API 16: 1 ELF file(s)
+  API 17: 133 ELF file(s)
+
+--- ELF RUNPATH ---
+  ELF files with DT_RUNPATH/DT_RPATH containing /data/data/com.termux/files/usr/lib: 134 / 134
+
+--- undefined strong (GLOBAL) symbols not resolvable on API 17 ---
+  NONE - all strong undefined symbols resolve against API-17 system libs or shipped libs.
+
+--- undefined weak symbols not resolvable on API 17 (informational) ---
+  __cxa_type_match  <- bin/bash, bin/busybox, bin/bzip2, bin/cmp, bin/coreutils, bin/curl (+44 more)
+  __libc_current_sigrtmax  <- bin/bash, bin/coreutils
+  __libc_current_sigrtmin  <- bin/bash, bin/coreutils, lib/libprocps.so
+
+--- SYMLINKS.txt ---
+  entries: 326, malformed: 0
+
+--- required bootstrap executables ---
+  bin/bash                     present
+  bin/sh                       MISSING (via SYMLINKS.txt or file)
+  bin/dash                     present
+  bin/coreutils                present
+  bin/apt                      present
+  bin/dpkg                     present
+  bin/login                    present
+  bin/pkg                      present
+  bin/env                      MISSING (via SYMLINKS.txt or file)
+  bin/sed                      present
+  bin/tar                      present
+  bin/gzip                     present
+  lib/libandroid-support.so    present
+  second-stage script          present
+  bin/login LD_LIBRARY_PATH   ok
+  bin/dash NEEDED             libandroid-support.so, libdl.so, libc.so (non-system: libandroid-support.so)
+  etc/tls/cert.pem            present (233263 bytes)
+  etc/apt/sources.list        ok
+  apt/dpkg dirs               ok
+  bin/pkg                     present
+  curl/libcurl                CA path baked in (lib/libcurl.so)
+  openssl                     CA path baked in (lib/libcrypto.so.1.1)
+
+--- warnings (2) ---
+  etc/ssl/certs not present (CA bundle is etc/tls/cert.pem)
+  etc/ssl/cert.pem not present (CA bundle is etc/tls/cert.pem)
+
+=== RESULT: PASS ===
