@@ -18,7 +18,7 @@ jobs:
       - name: Pull legacy builder image
         run: docker pull termux/package-builder:legacy
       - name: Extract NDK r20 headers for local reference
-        run: docker run --rm termux/package-builder:legacy bash -c 'tar -C /home/builder/lib/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -czf - .' > out/ndk-r20-include.tar.gz
+        run: mkdir -p out && docker run --rm termux/package-builder:legacy bash -c 'tar -C /home/builder/lib/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -czf - .' > out/ndk-r20-include.tar.gz
       - name: Build inside container
         env:
           API: ${{ inputs.api_level }}
