@@ -17,6 +17,8 @@ jobs:
         run: git clone --depth 1 -b android-5 https://github.com/termux/termux-packages tp
       - name: Pull legacy builder image
         run: docker pull termux/package-builder:legacy
+      - name: Extract NDK r20 headers for local reference
+        run: docker run --rm termux/package-builder:legacy bash -c 'tar -C /home/builder/lib/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -czf - .' > out/ndk-r20-include.tar.gz
       - name: Build inside container
         env:
           API: ${{ inputs.api_level }}
@@ -37,5 +39,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: debs-api${{ inputs.api_level }}-${{ github.run_id }}
-          path: out/debs/*.deb
+          path: |
+            out/debs/*.deb
+            out/ndk-r20-include.tar.gz
           if-no-files-found: warn
