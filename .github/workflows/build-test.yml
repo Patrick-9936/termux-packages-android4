@@ -35,7 +35,7 @@ jobs:
           mkdir -p out/debs cache/data cache/debs
           cp -f cache/debs/*.deb out/debs/ 2>/dev/null || true
           chmod -R a+rwX tp out cache
-          docker run --rm \
+          docker run --rm --user 0 -e HOME=/home/builder \
             -v "$PWD/tp:/home/builder/termux-packages" \
             -v "$PWD/out:/out" \
             -v "$PWD/cache/data:/data/data" \
@@ -52,7 +52,7 @@ jobs:
           python3 scripts/make_apt_repo.py --deb-dir out/debs --out out/apt
           python3 scripts/make_bootstrap.py --deb-dir out/debs --out-zip out/bootstrap-arm-api17.zip --roots apt,bash,dash,termux-tools,ca-certificates
           (cd out && sha256sum bootstrap-arm-api17.zip > bootstrap-arm-api17.zip.sha256)
-          docker run --rm -v "$PWD/out:/out" -v "$PWD/ci:/ci:ro" termux/package-builder:legacy bash /ci/make_bootstrap_so.sh
+          docker run --rm --user 0 -e HOME=/home/builder -v "$PWD/out:/out" -v "$PWD/ci:/ci:ro" termux/package-builder:legacy bash /ci/make_bootstrap_so.sh
           (cd out && sha256sum libtermux-bootstrap.so > libtermux-bootstrap.so.sha256)
           tar czf out/apt-repo.tar.gz -C out apt
           python3 scripts/audit_bootstrap.py out/bootstrap-arm-api17.zip --api-exports api-exports/17 --report out/audit.txt || true
