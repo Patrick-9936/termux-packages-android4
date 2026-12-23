@@ -13,7 +13,6 @@ echo "--- wrappers matching android${TERMUX_PKG_API_LEVEL}-clang:"; ls "$_NDK/to
 echo "--- armv7a clang wrappers:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "^armv7a.*-clang(\+\+)?$" | tr "\n" " "; echo
 echo "--- platforms:"; ls "$_NDK/platforms/" | tr "\n" " "; echo
 echo "--- clang version:"; "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version 2>&1 | head -2
-if [ "${DEBUG_LIST:-0}" = "1" ]; then ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" | head -120; echo "--- sysroot dirs"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/"; exit 0; fi
 
 # Apply package overlay from our repo (/overlay/packages/<pkg>/...).
 if [ -d /overlay/packages ]; then
@@ -43,6 +42,7 @@ grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xarg
 sed -i -E 's/TERMUX_PKG_API_LEVEL:="21"/TERMUX_PKG_API_LEVEL:="'"$TERMUX_PKG_API_LEVEL"'"/' scripts/build/termux_step_setup_variables.sh
 
 mkdir -p /out/debs
+trap 'cp -f debs/*.deb /out/debs/ 2>/dev/null || true' EXIT
 for pkg in $PKGS; do
   echo "==== [$pkg] building (API $TERMUX_PKG_API_LEVEL, arm) ===="
   ./build-package.sh -a arm -o /out/debs "$pkg"
