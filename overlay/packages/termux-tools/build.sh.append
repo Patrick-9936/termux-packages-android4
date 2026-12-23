@@ -1,3 +1,5 @@
 
 # API-17 bootstrap: skip termux-am (needs gradle + Android build-tools, not needed by pkg/login).
-TERMUX_PKG_DEPENDS="bzip2, coreutils, curl, dash, diffutils, findutils, gawk, grep, gzip, less, procps, psmisc, sed, tar, termux-core, termux-exec, xz-utils"
+# psmisc (killall/fuser/pstree) is omitted: its 23.2 tarball is no longer hosted upstream.
+# termux-am and psmisc are not needed for shell/pkg/apt core.
+TERMUX_PKG_DEPENDS="bzip2, coreutils, curl, dash, diffutils, findutils, gawk, grep, gzip, less, procps, sed, tar, termux-core, termux-exec, xz-utils"

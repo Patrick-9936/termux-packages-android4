@@ -57,6 +57,7 @@ jobs:
         if: always()
         run: |
           rm -f out/debs/ca-certificates-java*.deb
+          python3 scripts/prune_debs.py out/debs || true
           for f in out/debs/*.deb; do
             [ -e "$f" ] || continue
             b=$(basename "$f")
