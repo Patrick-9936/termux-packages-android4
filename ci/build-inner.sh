@@ -7,7 +7,13 @@ export TERMUX_PKG_API_LEVEL
 export TERMUX_ARCH=arm
 echo "[*] API level: $TERMUX_PKG_API_LEVEL  NDK: ${NDK:-<unset>}"
 echo "HOME=$HOME NDK=${NDK:-<unset>} ANDROID_HOME=${ANDROID_HOME:-<unset>}"
-ls "${NDK:-/home/builder/lib/android-ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "android${TERMUX_PKG_API_LEVEL}-clang" | sort -u | head -12 || true
+_NDK="${NDK:-/home/builder/lib/android-ndk}"
+echo "NDK dir: $_NDK"; cat "$_NDK/source.properties" 2>/dev/null | head -3
+echo "--- wrappers matching android${TERMUX_PKG_API_LEVEL}-clang:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "android${TERMUX_PKG_API_LEVEL}-clang" | sort -u | head -20 || true
+echo "--- all arm/armv7 wrappers:"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" 2>/dev/null | grep -E "^(arm|aarch64)" | head -30 || true
+echo "--- platforms:"; ls "$_NDK/platforms/" | tr "\n" " "; echo
+echo "--- clang version:"; "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version 2>&1 | head -2
+if [ "${DEBUG_LIST:-0}" = "1" ]; then ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" | head -120; echo "--- sysroot dirs"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/"; exit 0; fi
 
 # Force requested API level everywhere in the build system.
 grep -rl --include=build.sh '^TERMUX_PKG_API_LEVEL=' packages 2>/dev/null | xargs -r sed -i -E 's/^TERMUX_PKG_API_LEVEL=.*/TERMUX_PKG_API_LEVEL='"$TERMUX_PKG_API_LEVEL"'/'
