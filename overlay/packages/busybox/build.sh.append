@@ -1,4 +1,7 @@
 
+# API17: ensure API17 libc shims are built/installed and recorded as runtime dep.
+TERMUX_PKG_DEPENDS="libandroid-support"
+
 # API-17: busybox uses ld -r for built-in.o partial links which cannot take
 # dynamic libraries (-landroid-support). Strip it; busybox has its own libc shims/patches.
 termux_step_pre_configure() {
