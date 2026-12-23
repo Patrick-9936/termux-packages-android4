@@ -16,7 +16,7 @@ import tarfile
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from elf_rpath import TARGET_RUNPATH, get_runpaths, has_target_runpath  # noqa: E402
+from elf_rpath import TARGET_RUNPATH, get_needed, get_rpath_entries, has_target_runpath  # noqa: E402
 
 
 def ar_parse_raw(path):
@@ -57,14 +57,25 @@ def ar_write(members, out_path):
     os.replace(tmp, out_path)
 
 
-def patchelf_set_rpath(data, tmpdir):
+def patchelf_fix_elf(data, tmpdir, set_rpath, needed_fixes):
     fd, tmp = tempfile.mkstemp(prefix='elf-', dir=tmpdir)
     try:
         os.write(fd, data)
         os.close(fd)
         os.chmod(tmp, 0o700)
-        subprocess.run(['patchelf', '--set-rpath', TARGET_RUNPATH, tmp],
-                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        args = ['patchelf']
+        if set_rpath:
+            args += ['--set-rpath', TARGET_RUNPATH]
+        fix_args = []
+        for old_name, new_name in needed_fixes:
+            # patchelf --remove-needed removes the first matching entry; if the correct
+            # basename is already present we remove the old relative entry first so the
+            # replaced path does not stay duplicated.
+            if new_name in get_needed(data) and old_name != new_name:
+                fix_args += ['--remove-needed', new_name]
+            fix_args += ['--replace-needed', old_name, new_name]
+        args += fix_args + [tmp]
+        subprocess.run(args, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         with open(tmp, 'rb') as fh:
             return fh.read()
     finally:
@@ -89,16 +100,25 @@ def process_data_tar(raw, mode, tmpdir, check_only):
                 data = f.read() if f is not None else b''
                 if data[:4] == b'\x7fELF':
                     scanned += 1
-                    if not has_target_runpath(data):
-                        rps = get_runpaths(data)
-                        missing.append((m.name, rps))
+                    rp_ok = has_target_runpath(data)
+                    needed = get_needed(data)
+                    bad_needed = [n for n in needed if '/' in n]
+                    if not rp_ok or bad_needed:
+                        missing.append((m.name, get_rpath_entries(data), bad_needed))
                         if check_only:
                             items.append((m, data))
                             continue
-                        newdata = patchelf_set_rpath(data, tmpdir)
-                        if not has_target_runpath(newdata):
-                            raise RuntimeError('patchelf did not set RUNPATH on %s (got %r)' % (
-                                m.name, get_runpaths(newdata)))
+                        fix_args = []
+                        seen_abs = set()
+                        for old_name in bad_needed:
+                            if old_name in seen_abs:
+                                continue
+                            seen_abs.add(old_name)
+                            fix_args.append((old_name, os.path.basename(old_name)))
+                        newdata = patchelf_fix_elf(data, tmpdir, not rp_ok, fix_args)
+                        if not has_target_runpath(newdata) or any('/' in n for n in get_needed(newdata)):
+                            raise RuntimeError('patchelf failed RUNPATH/NEEDED fix on %s (rpath=%r needed=%r)' % (
+                                m.name, get_rpath_entries(newdata), get_needed(newdata)))
                         data = newdata
                         m.size = len(data)
                         patched += 1
@@ -186,16 +206,16 @@ def main():
                 if changed:
                     changed_debs += 1
                 if missing and check_only:
-                    for name, rps in missing:
-                        all_missing.append((fn, name, rps))
+                    for name, rps, bad_needed in missing:
+                        all_missing.append((fn, name, rps, bad_needed))
                 if patched:
                     print('[*] %s: patched %d/%d ELF(s)' % (fn, patched, scanned))
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
     if check_only and all_missing:
-        print('ERROR: %d ELF(s) missing RUNPATH %s:' % (len(all_missing), TARGET_RUNPATH), file=sys.stderr)
-        for fn, name, rps in all_missing[:50]:
-            print('  %s: %s (current: %r)' % (fn, name, rps), file=sys.stderr)
+        print('ERROR: %d ELF(s) missing RUNPATH %s or having absolute NEEDED:' % (len(all_missing), TARGET_RUNPATH), file=sys.stderr)
+        for fn, name, rps, bad_needed in all_missing[:50]:
+            print('  %s: %s (rpath: %r, absolute NEEDED: %r)' % (fn, name, rps, bad_needed), file=sys.stderr)
         return 1
     if check_only:
         print('[*] fix_deb_rpath: OK - %d debs, %d ELFs all have RUNPATH/ RPATH %s' % (

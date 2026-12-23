@@ -408,16 +408,21 @@ def main():
             fatal.append('bin/pkg contains unsubstituted @TERMUX_PREFIX@')
         w('  bin/pkg                     present')
 
-    for binary, needle in [('bin/curl', '/data/data/com.termux/files/usr/etc/tls/cert.pem'),
-                           ('bin/openssl', '/data/data/com.termux/files/usr/etc/tls')]:
-        bp = os.path.join(root, binary)
-        if os.path.isfile(bp):
-            data = open(bp, 'rb').read()
-            if needle.encode() not in data:
-                warnings.append('%s does not contain expected path string %s' % (binary, needle))
-                w('  %-27s path-string MISSING' % binary)
-            else:
-                w('  %-27s CA path baked in' % binary)
+    for label, needles, binaries in [
+            ('curl/libcurl', ['/data/data/com.termux/files/usr/etc/tls/cert.pem'], ['bin/curl', 'lib/libcurl.so']),
+            ('openssl', ['/data/data/com.termux/files/usr/etc/tls'], ['bin/openssl', 'lib/libcrypto.so.1.1', 'lib/libssl.so.1.1'])]:
+        found = False
+        for binary in binaries:
+            bp = os.path.join(root, binary)
+            if os.path.isfile(bp):
+                data = open(bp, 'rb').read()
+                if any(n.encode() in data for n in needles):
+                    found = True
+                    w('  %-27s CA path baked in (%s)' % (label, binary))
+                    break
+        if not found:
+            warnings.append('%s binaries do not contain expected CA path strings %s' % (label, needles))
+            w('  %-27s path-string MISSING' % label)
 
     w('')
 

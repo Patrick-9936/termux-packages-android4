@@ -6,6 +6,7 @@ TARGET_RUNPATH = '/data/data/com.termux/files/usr/lib'
 DT_NULL = 0
 DT_RPATH = 15
 DT_RUNPATH = 29
+DT_NEEDED = 1
 PT_LOAD = 1
 PT_DYNAMIC = 2
 
@@ -82,7 +83,7 @@ def get_runpaths(data):
         for d_tag, d_val in entries:
             if d_tag == 5:  # DT_STRTAB
                 strtab_addr = d_val
-            elif d_tag in (DT_RPATH, DT_RUNPATH):
+            elif d_tag in (DT_RPATH, DT_RUNPATH, DT_NEEDED):
                 wanted.append((d_tag, d_val))
         if strtab_addr is None:
             return []
@@ -91,7 +92,12 @@ def get_runpaths(data):
             return []
         out = []
         for d_tag, d_val in wanted:
-            name = 'RUNPATH' if d_tag == DT_RUNPATH else 'RPATH'
+            if d_tag == DT_RUNPATH:
+                name = 'RUNPATH'
+            elif d_tag == DT_RPATH:
+                name = 'RPATH'
+            else:
+                name = 'NEEDED'
             out.append((name, _cstr(data, strtab_off + d_val)))
         return out
     except Exception:
@@ -104,3 +110,15 @@ def has_target_runpath(data, target=TARGET_RUNPATH):
         if target in val.split(':'):
             return True
     return False
+
+
+def get_needed(data):
+    return [v for tag, v in get_runpaths(data) if tag == 'NEEDED']
+
+
+def get_rpath_entries(data):
+    return [(tag, v) for tag, v in get_runpaths(data) if tag in ('RUNPATH', 'RPATH')]
+
+
+def bad_needed(data):
+    return [n for n in get_needed(data) if n.startswith('/') or '/' in n]
