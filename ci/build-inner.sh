@@ -15,6 +15,24 @@ echo "--- platforms:"; ls "$_NDK/platforms/" | tr "\n" " "; echo
 echo "--- clang version:"; "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version 2>&1 | head -2
 if [ "${DEBUG_LIST:-0}" = "1" ]; then ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/" | head -120; echo "--- sysroot dirs"; ls "$_NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/"; exit 0; fi
 
+# Apply package overlay from our repo (/overlay/packages/<pkg>/...).
+if [ -d /overlay/packages ]; then
+  echo "[*] Applying overlay packages..."
+  for pdir in /overlay/packages/*; do
+    pkg=$(basename "$pdir")
+    if [ ! -d "packages/$pkg" ]; then echo "[!] overlay: no such package $pkg"; continue; fi
+    for f in "$pdir"/*; do
+      bn=$(basename "$f")
+      if [ "$bn" = "build.sh.append" ]; then
+        cat "$f" >> "packages/$pkg/build.sh"
+      else
+        cp -f "$f" "packages/$pkg/$bn"
+      fi
+    done
+    echo "    overlay -> packages/$pkg: $(ls "$pdir" | tr '\n' ' ')"
+  done
+fi
+
 # NDK r20 only ships 32-bit clang wrappers for API < 21; drop 64-bit hosts from toolchain setup.
 if [ "$TERMUX_PKG_API_LEVEL" -lt 21 ]; then
   sed -i 's/for HOST_PLAT in aarch64-linux-android armv7a-linux-androideabi i686-linux-android x86_64-linux-android; do/for HOST_PLAT in armv7a-linux-androideabi; do/' scripts/build/termux_step_setup_toolchain.sh

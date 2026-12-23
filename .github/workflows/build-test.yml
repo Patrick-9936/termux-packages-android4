@@ -28,6 +28,7 @@ jobs:
             -v "$PWD/tp:/home/builder/termux-packages" \
             -v "$PWD/out:/out" \
             -v "$PWD/ci:/ci:ro" \
+            -v "$PWD/overlay:/overlay:ro" \
             -e TERMUX_PKG_API_LEVEL="$API" -e PKGS="$PKGS" \
             -w /home/builder/termux-packages \
             termux/package-builder:legacy bash /ci/build-inner.sh

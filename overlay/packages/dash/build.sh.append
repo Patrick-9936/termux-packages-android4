@@ -1,0 +1,4 @@
+
+# API-17 compat: at API < 21 bionic's signal() is an inline in legacy_signal_inlines.h;
+# dash's configure wrongly picks bsd_signal and defines `signal` as a macro, clashing with the header.
+TERMUX_PKG_EXTRA_CONFIGURE_ARGS+=" ac_cv_func_signal=yes ac_cv_func_bsd_signal=no"
