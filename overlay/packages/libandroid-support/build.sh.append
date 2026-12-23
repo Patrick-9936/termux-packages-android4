@@ -11,8 +11,8 @@ termux_step_make() {
 		-c "$TERMUX_PKG_BUILDER_DIR/api17_compat.c" -o ./objects/api17_compat.o
 	cd objects
 	ar rcu ../libandroid-support.a *.o
-	$CC $LDFLAGS -shared -o ../libandroid-support.so *.o
+	$CC $LDFLAGS -shared -o ../libandroid-support.so *.o -lm
 }
 
 # API-17 compat revision bump so cached builds are rebuilt.
-TERMUX_PKG_REVISION=10
+TERMUX_PKG_REVISION=11
