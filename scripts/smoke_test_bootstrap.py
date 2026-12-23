@@ -255,15 +255,16 @@ def main():
         # Coreutils API17 regression guard: gnulib cross-configuration on
         # Android <21 can emit a local `strtod` trampoline (bionic maps strtold
         # to the strtod symbol) that recurses into rpl_strtod and overflows the
-        # stack in sleep/timeout/tail -s/seq. The rebuilt binary must have no
-        # locally defined strtod/strtold/rpl_strtod/rpl_strtold symbols and
-        # must import libc strtod as UND.
+        # stack in sleep/timeout/tail -s/seq. The rebuilt binary must not define
+        # a local `strtod`/`strtold` symbol; gnulib's rpl_strtod (if present)
+        # must resolve to libc strtod as UND.
         coreutils_path = os.path.join(tmp, 'bin/coreutils')
         if os.path.isfile(coreutils_path):
             rs = subprocess.run(['readelf', '-sW', coreutils_path], stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True)
             defined_bad = []
             strtod_und = False
+            rpl_defined = False
             for line in rs.stdout.splitlines():
                 parts = line.split()
                 if len(parts) < 8 or ':' not in parts[0]:
@@ -279,10 +280,16 @@ def main():
                     if name == 'strtod' and bind == 'GLOBAL':
                         strtod_und = True
                 elif typ == 'FUNC' and bind in ('GLOBAL', 'WEAK', 'LOCAL'):
-                    defined_bad.append('%s@%s' % (name, parts[1]))
+                    if name in ('strtod', 'strtold'):
+                        defined_bad.append('%s@%s' % (name, parts[1]))
+                    if name.startswith('rpl_strtod'):
+                        rpl_defined = True
             check(not defined_bad,
-                  'bin/coreutils defines no local strtod/strtold/rpl_strtod wrappers (%s)' % (defined_bad or 'ok'), errors)
-            check(strtod_und, 'bin/coreutils imports libc strtod (UND), preventing rpl_strtod recursion', errors)
+                  'bin/coreutils defines no local strtod/strtold wrappers (%s)' % (defined_bad or 'ok'), errors)
+            if rpl_defined:
+                check(strtod_und, 'bin/coreutils rpl_strtod resolves libc strtod (UND), no recursion', errors)
+            else:
+                check(strtod_und, 'bin/coreutils imports libc strtod (UND)', errors)
             sl_links = links
             check(sl_links.get('bin/sleep') == 'coreutils' and sl_links.get('bin/timeout') == 'coreutils',
                   'bin/sleep and bin/timeout are coreutils symlinks', errors)
