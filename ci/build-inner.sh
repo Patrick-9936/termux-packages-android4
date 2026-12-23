@@ -54,9 +54,18 @@ finish() {
   chmod -R a+rwX /data/data /out 2>/dev/null || true
 }
 trap finish EXIT
+touch /tmp/.build_start
 for pkg in $PKGS; do
   echo "==== [$pkg] building (API $TERMUX_PKG_API_LEVEL, arm) ===="
-  ./build-package.sh -a arm -o /out/debs "$pkg"
+  if ! ./build-package.sh -a arm -o /out/debs "$pkg"; then
+    echo "!!! BUILD FAILED: $pkg"
+    find "$HOME/.termux-build" -name config.log -newer /tmp/.build_start 2>/dev/null | while read -r cf; do
+      echo "--- CONFIG.LOG: $cf"
+      tail -n 80 "$cf"
+    done
+    exit 1
+  fi
+  touch /tmp/.build_start
 done
 cp -f debs/*.deb /out/debs/ 2>/dev/null || true
 echo "[*] Built debs:"
