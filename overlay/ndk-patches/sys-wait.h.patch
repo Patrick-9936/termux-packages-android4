@@ -1,0 +1,17 @@
+--- a/usr/include/sys/wait.h
++++ b/usr/include/sys/wait.h
+@@ -46,6 +46,14 @@
+ // Implemented as a static inline before 18.
+ #endif
+ 
++/* Termux addition: wait3() used by busybox. Implemented via raw syscall so it
++ * also works for API < 18 (NDK r20's legacy wait4 inline is declared later). */
++#include <unistd.h>
++#include <sys/syscall.h>
++static __inline pid_t wait3(int* status, int options, struct rusage* rusage) {
++	return syscall(__NR_wait4, -1, status, options, rusage);
++}
++
+ /* Posix states that idtype_t should be an enumeration type, but
+  * the kernel headers define P_ALL, P_PID and P_PGID as constant macros
+  * instead.

@@ -32,6 +32,12 @@ if [ -d /overlay/packages ]; then
   done
 fi
 
+# Overlay NDK sysroot patches (must be copied before first package triggers toolchain setup).
+if [ -d /overlay/ndk-patches ]; then
+  cp -f /overlay/ndk-patches/* ndk-patches/
+  echo "[*] ndk-patches overlay: $(ls /overlay/ndk-patches | tr '\n' ' ')"
+fi
+
 # NDK r20 only ships 32-bit clang wrappers for API < 21; drop 64-bit hosts from toolchain setup.
 if [ "$TERMUX_PKG_API_LEVEL" -lt 21 ]; then
   sed -i 's/for HOST_PLAT in aarch64-linux-android armv7a-linux-androideabi i686-linux-android x86_64-linux-android; do/for HOST_PLAT in armv7a-linux-androideabi; do/' scripts/build/termux_step_setup_toolchain.sh

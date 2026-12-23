@@ -1,0 +1,12 @@
+--- a/usr/include/bits/termios_inlines.h
++++ b/usr/include/bits/termios_inlines.h
+@@ -117,7 +117,9 @@
+   switch (optional_actions) {
+     case TCSANOW: cmd = TCSETS; break;
+     case TCSADRAIN: cmd = TCSETSW; break;
++#if TCSAFLUSH != TCSANOW
+     case TCSAFLUSH: cmd = TCSETSF; break;
++#endif
+     default: errno = EINVAL; return -1;
+   }
+   return ioctl(fd, cmd, s);
