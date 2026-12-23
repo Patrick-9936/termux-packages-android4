@@ -70,6 +70,11 @@ jobs:
           tar czf out/apt-repo.tar.gz -C out apt
           python3 scripts/audit_bootstrap.py out/bootstrap-arm-api17.zip --api-exports api-exports/17 --report out/audit.txt
           ls -la out
+      - name: Mapping-aware NEON audit
+        if: success()
+        run: |
+          python3 scripts/neon_audit.py             --zip out/bootstrap-arm-api17.zip             --deb-dir out/debs             --deb-dir out/apt             --report out/neon-audit.txt
+          ls -la out/neon-audit.txt
       - name: Smoke test bootstrap and APT repo
         if: success()
         run: |
@@ -86,6 +91,7 @@ jobs:
             out/libtermux-bootstrap.so.sha256
             out/apt-repo.tar.gz
             out/audit.txt
+            out/neon-audit.txt
             out/smoke-report.txt
           if-no-files-found: warn
       - name: Save build cache

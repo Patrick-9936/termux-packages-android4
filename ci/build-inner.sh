@@ -80,6 +80,24 @@ new = 'if [ "$TERMUX_PKG_NAME" != "libandroid-support" ]; then\n\t\tLDFLAGS+=" -
 assert old in s, 'toolchain LDFLAGS block not found'
 open(p, 'w').write(s.replace(old, new, 1))
 
+# API-17 SM-T110 CPU has VFPv3-D16 but NO NEON: force non-NEON FPU and disable
+# auto/SLP vectorization globally for C and C++ (CXXFLAGS is copied from CFLAGS).
+p = 'scripts/build/termux_step_setup_toolchain.sh'
+s = open(p).read()
+old = 'CFLAGS+=" -march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb"'
+new = 'CFLAGS+=" -march=armv7-a -mfpu=vfpv3-d16 -mno-neon -mfloat-abi=softfp -mthumb -fno-vectorize -fno-slp-vectorize"'
+assert old in s, 'CFLAGS neon line not found'
+open(p, 'w').write(s.replace(old, new, 1))
+
+# Keep .symtab mapping symbols ($a/$t/$d) so the mapping-aware NEON audit in CI can
+# disassemble ARM/Thumb regions exactly. Binaries are still built without -g.
+p = 'scripts/build/termux_step_setup_variables.sh'
+s = open(p).read()
+if 'TERMUX_PKG_NO_STRIP=false' in s:
+    s = s.replace('TERMUX_PKG_NO_STRIP=false', 'TERMUX_PKG_NO_STRIP=true', 1)
+    open(p, 'w').write(s)
+PY
+
 p = 'scripts/build/termux_step_start_build.sh'
 s = open(p).read()
 needle = '\t\tif [ "$TERMUX_ELF_CLEANER_SRC" -nt "$TERMUX_ELF_CLEANER" ]; then'
